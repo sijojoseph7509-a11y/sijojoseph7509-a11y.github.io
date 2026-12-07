@@ -46,11 +46,23 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
 .p .btn { padding: 5px 10px; font-size: 12px; }
 .when { color: var(--mute); font-size: 12px; white-space: nowrap; }
 .empty { color: var(--mute); padding: 18px 4px; border-top: 1px solid var(--sep); }
+.wide { grid-column: 1 / -1; }
+.need { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 14px 4px; border-top: 1px solid var(--sep); }
+.need b { font-weight: 600; } .need span { display: block; color: var(--mute); font-size: 13px; margin-top: 4px; } .need .row { gap: 8px; }
+@media (max-width: 700px) { .need { grid-template-columns: 1fr; } }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--inset); color: var(--fg); margin-right: 8px; }
+.chip.u { background: rgba(255,90,95,.16); color: #FF8A8E; }
+.how ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; counter-reset: s; }
+@media (max-width: 900px) { .how ol { grid-template-columns: 1fr; } }
+.how li { background: var(--inset); border-radius: 14px; padding: 16px; counter-increment: s; }
+.how li::before { content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+.how b { display: block; margin-bottom: 6px; } .how span { color: var(--mute); font-size: 14px; line-height: 1.45; }
 .note { grid-column: 1 / -1; color: var(--mute); font-size: 13px; text-align: center; }
 </style>
 </head>
 <body>
 <header>
+  <a class="btn" href="../?open=case:handovo-v4" id="back">← Back to case study</a>
   <div class="logo">H</div>
   <div><h1>City Centre Fashion · demo store</h1><p id="sub">Generated data · resets daily</p></div>
   <div class="sp"></div>
@@ -62,8 +74,12 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
     <div class="kpi"><span>Checked in</span><b id="kIn">–</b></div>
     <div class="kpi"><span>Open tasks</span><b id="kOpen">–</b></div>
     <div class="kpi"><span>Done today</span><b id="kDone">–</b></div>
-    <div class="kpi"><span>From voice</span><b id="kVoice">–</b></div>
+    <div class="kpi"><span>Needs you</span><b id="kNeed">–</b></div>
   </div>
+  <section class="wide">
+    <h2>Needs you <small>Only you can decide these. Nothing happens until you tap.</small></h2>
+    <div id="need"></div>
+  </section>
   <section>
     <h2>Tasks <div class="filters" id="filters"><button class="on" data-f="open">Open</button><button data-f="done">Done</button><button data-f="all">All</button></div></h2>
     <div class="assign">
@@ -77,6 +93,14 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
     <h2>Team today <small id="tIn"></small></h2>
     <div class="staff" id="staff"></div>
   </section>
+  <section class="wide">
+    <h2>Done today <small>What the team and the agent finished, newest first</small></h2>
+    <div id="log"></div>
+  </section>
+  <section class="wide how">
+    <h2>How handover works</h2>
+    <ol><li><b>Staff say it their way</b><span>A message, a voice note or a photo, in their own language.</span></li><li><b>The agent reads it</b><span>It finds the task, the person and the section. It treats words as data, never orders.</span></li><li><b>Your rules decide</b><span>Handles it: done for you. Asks you: waits for a tap. Yours only: money and people stay with you.</span></li><li><b>You see only what needs you</b><span>Each card says why it came to you. Approve, decline or undo.</span></li><li><b>Evening handover</b><span>What's done, what's open and who's in carries over to the next shift.</span></li></ol>
+  </section>
   <p class="note">A demo by Sijo Joseph. Everyone here is made up, and the data lives only in your browser.</p>
 </main>
 <script src="../teammate/engine.js"></script>
@@ -84,7 +108,29 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
 const $ = (i) => document.getElementById(i); let F = "open";
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tm = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+const NK = "hv-demo-needs-v1", LK = "hv-demo-log-v1";
+const NEEDS0 = [
+  { id: "n1", tag: "Urgent", u: 1, t: "Customer issue at Womenswear", why: "Customer complaints are set to Yours only.", acts: ["Handle it", "Ask the shift lead"] },
+  { id: "n2", tag: "Yours only", t: "Price override from Kavya Shetty: 10% off, small stain", why: "Discounts and price overrides are Yours only.", acts: ["Approve", "Decline"] },
+  { id: "n3", tag: "Asks you", t: "Leave request from Rahul Verma: high fever, leave at 2", why: "Leave changes who's on the floor, so it asks you.", acts: ["Approve", "Decline"] },
+  { id: "n4", tag: "Asks you", t: "Linen shirt, white: 14 counted, 14 in system", why: "Counts are checked before they're logged.", acts: ["Log it", "Recount"] } ];
+const jl = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } };
+const needs = () => jl(NK, NEEDS0), logs = () => jl(LK, []);
+function logIt(t) { const l = logs(); l.unshift({ t, at: Date.now() }); localStorage.setItem(LK, JSON.stringify(l.slice(0, 40))); }
+function renderExtra() {
+  const n = needs(); $("kNeed").textContent = n.length;
+  $("need").innerHTML = n.length ? n.map((x) => `<div class="need"><div><b><span class="chip ${x.u ? "u" : ""}">${x.tag}</span>${esc(x.t)}</b><span>Why you're seeing this: ${esc(x.why)}</span></div><div class="row">${x.acts.map((a, i) => `<button class="btn ${i ? "" : "pri"}" data-n="${x.id}" data-a="${a}">${a}</button>`).join("")}</div></div>`).join("") : `<p class="empty">You're all caught up. New decisions show up here.</p>`;
+  const s = HV.load(), done = s.tasks.filter((t) => t.status === "done").map((t) => ({ t: `${t.title} · ${HV.name(s, t.who)}`, at: t.doneAt || t.at }));
+  const all = logs().concat(done).sort((a, b) => b.at - a.at);
+  $("log").innerHTML = all.length ? all.slice(0, 12).map((x) => `<div class="p" style="grid-template-columns:1fr auto"><b style="font-weight:500">${esc(x.t)}</b><span class="when">${tm(x.at)}</span></div>`).join("") : `<p class="empty">Nothing done yet today.</p>`;
+}
+$("need").onclick = (e) => { const id = e.target.dataset.n; if (!id) return; const n = needs(), x = n.find((y) => y.id === id);
+  localStorage.setItem(NK, JSON.stringify(n.filter((y) => y.id !== id))); logIt(`${e.target.dataset.a}: ${x.t}`); render(); };
+function pick(s) { const c = s.staff.filter((p) => p.inAt && p.role !== "Store manager"); const pool = c.length ? c : s.staff.filter((p) => p.role !== "Store manager");
+  return pool.sort((a, b) => s.tasks.filter((t) => t.who === a.id && t.status === "open").length - s.tasks.filter((t) => t.who === b.id && t.status === "open").length)[0]; }
 function render() {
+  renderExtra();
   const s = HV.load(), open = s.tasks.filter((t) => t.status === "open"), inn = s.staff.filter((p) => p.inAt);
   $("kIn").textContent = `${inn.length}/${s.staff.length}`; $("kOpen").textContent = open.length;
   $("kDone").textContent = s.tasks.length - open.length; $("kVoice").textContent = s.tasks.filter((t) => /^Voice/.test(t.by)).length;
@@ -95,17 +141,17 @@ function render() {
   $("staff").innerHTML = s.staff.map((p) => { const n = s.tasks.filter((t) => t.who === p.id && t.status === "open").length;
     return `<div class="p"><div class="av ${p.inAt ? "in" : ""}">${p.name.slice(0, 2)}</div><div><b>${p.name}</b><span>${p.role} · ${HV.SECT[p.sec]}${n ? ` · ${n} open` : ""}</span></div>${p.inAt ? `<span class="when">In ${tm(p.inAt)}</span>` : `<button class="btn" data-ci="${p.id}">Check in</button>`}</div>`; }).join("");
 }
-$("tasks").onchange = (e) => { const s = HV.load(), t = s.tasks.find((x) => x.id === e.target.dataset.id); if (t) { t.status = e.target.checked ? "done" : "open"; HV.save(s); render(); } };
+$("tasks").onchange = (e) => { const s = HV.load(), t = s.tasks.find((x) => x.id === e.target.dataset.id); if (t) { t.status = e.target.checked ? "done" : "open"; t.doneAt = Date.now(); HV.save(s); render(); } };
 $("staff").onclick = (e) => { const id = e.target.dataset.ci; if (id) { HV.apply(HV.load(), [{ type: "checkin", who: id }], "Dashboard"); render(); } };
 $("filters").onclick = (e) => { if (!e.target.dataset.f) return; F = e.target.dataset.f; [...$("filters").children].forEach((b) => b.classList.toggle("on", b === e.target)); render(); };
-$("go").onclick = async () => {
-  const lines = $("many").value.split("\n").map((l) => l.trim()).filter(Boolean); if (!lines.length) return;
-  const to = $("to").value;
-  if (to) HV.apply(HV.load(), lines.map((title) => ({ type: "task", title, who: to, sec: HV.load().staff.find((p) => p.id === to).sec, why: "Assigned by you" })), "Dashboard");
-  else for (const l of lines) await HV.ask(l);
-  $("many").value = ""; $("hint").textContent = `Assigned ${lines.length} task${lines.length > 1 ? "s" : ""}.`; render();
+$("go").onclick = () => {
+  const lines = $("many").value.split("\n").map((l) => l.trim()).filter(Boolean); if (!lines.length) { $("hint").textContent = "Type at least one task, one per line."; return; }
+  const to = $("to").value, names = [];
+  lines.forEach((title) => { const s = HV.load(), p = to ? s.staff.find((x) => x.id === to) : pick(s); names.push(p.name);
+    HV.apply(s, [{ type: "task", title, who: p.id, sec: p.sec, why: to ? "Assigned by you" : "Agent picked: on shift, fewest open tasks" }], "Dashboard"); });
+  $("many").value = ""; $("hint").textContent = `Assigned: ${lines.map((l, i) => `${l} → ${names[i]}`).join(" · ")}`; render();
 };
-$("reset").onclick = () => { if (confirm("Reset the demo store to this morning?")) { HV.reset(); render(); } };
+$("reset").onclick = () => { if (confirm("Reset the demo store to this morning?")) { HV.reset(); localStorage.removeItem(NK); localStorage.removeItem(LK); render(); } };
 HV.onSync(render); render(); setInterval(render, 15000);
 </script>
 </body>

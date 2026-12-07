@@ -269,7 +269,7 @@ void main(){
   if (opts.embeds) opts.embeds.forEach(([i, x, y, w, h, url, title]) => {
     if (!secs[i]) return;
     const box = document.createElement("div"); box.className = "cfx-embed-box"; box.style.cssText = "position:absolute;z-index:3;overflow:hidden;border-radius:22px;background:#0B0B0F";
-    const f = document.createElement("iframe"); f.className = "cfx-embed"; f.title = title; f.allow = "microphone";
+    const f = document.createElement("iframe"); f.className = "cfx-embed"; f.title = title; f.allow = "microphone; autoplay";
     f.style.cssText = `position:absolute;left:0;top:0;border:0;width:${w}px;height:${h}px;transform-origin:0 0;background:#0B0B0F`;
     f.src = base + url; box.appendChild(f); place(i, box, x, y, w, h);
     const fit = () => { const k = box.clientWidth / w; f.style.transform = `scale(${k})`; box.style.height = h * k + "px"; };
