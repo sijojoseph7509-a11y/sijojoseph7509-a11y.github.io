@@ -92,13 +92,16 @@ async function say(t) {
   turn++; player.pause(); "speechSynthesis" in window && speechSynthesis.cancel();
   if (cloned) try { const r = await fetch(cloned + "/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t.slice(0, 400) }) }); if (r.ok) return play(await r.blob()); } catch (_) {}
   if (kokoro === null) { state.textContent = "Warming up my voice…"; await Promise.race([loadKokoro(), new Promise((r) => setTimeout(r, 9000))]); state.textContent = "Tap the mic and talk"; }
-  if (kokoro) try {   // speak sentence by sentence: the next one is made while this one plays
-    const parts = t.match(/[^.!?]+[.!?]*/g).map((x) => x.trim()).filter(Boolean), my = ++turn;
-    let next = kokoro.generate(parts[0], { voice: "af_heart", speed: 1.02 });
+  if (kokoro) try {   // speak phrase by phrase with human-length pauses; the next phrase is made while this one plays
+    const parts = (t.match(/[^,.!?;:\u2014]+[,.!?;:\u2014]*/g) || [t]).map((x) => x.trim()).filter((x) => x.replace(/[^a-z0-9]/gi, "").length > 1), my = ++turn;
+    const gen = (x) => kokoro.generate(x.replace(/[,;:\u2014]$/, ""), { voice: "af_heart", speed: 0.94 });
+    let next = gen(parts[0]);
     for (let i = 0; i < parts.length; i++) {
       const a = await next; if (my !== turn) return;
-      if (i + 1 < parts.length) next = kokoro.generate(parts[i + 1], { voice: "af_heart", speed: 1.02 });
+      if (i + 1 < parts.length) next = gen(parts[i + 1]);
       await play(a.toBlob()); await new Promise((r) => (player.onended = r));
+      const end = parts[i].slice(-1), gap = /[,\u2014]/.test(end) ? 140 : /[;:]/.test(end) ? 240 : end === "?" ? 520 : 420;
+      await new Promise((r) => setTimeout(r, gap + Math.random() * 120));
     }
     return;
   } catch (_) {}

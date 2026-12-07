@@ -52,7 +52,7 @@
     if (/\bundo\b|cancel (that|the last)|scratch that/.test(t)) return { reply: "Done, I've taken that back.", actions: [{ type: "undo" }] };
     if (/who('s| is| has)? (checked in|here|in today|present)|attendance|who came/.test(t)) {
       const inn = s.staff.filter((p) => p.inAt), out = s.staff.filter((p) => !p.inAt);
-      return { reply: `${inn.length} of ${s.staff.length} are in.` + (out.length ? ` Still waiting on ${out.map((p) => p.name).join(" and ")}.` : " Everyone's here."), actions: [] };
+      return { reply: `So, ${inn.length} of ${s.staff.length} are in.` + (out.length ? ` Still waiting on ${out.map((p) => p.name).join(" and ")}.` : " Everyone's here."), actions: [] };
     }
     if (/(status|pending|open tasks|what's left|how are we doing|update)/.test(t)) {
       const open = s.tasks.filter((x) => x.status === "open"), done = s.tasks.filter((x) => x.status === "done");
@@ -60,7 +60,7 @@
     }
     const ci = t.match(/check (\w+) in|(\w+) (?:has )?(?:arrived|reached|is here|checked in)/);
     if (ci) { const p = findPerson(s, ci[1] || ci[2]); if (p) return { reply: `Marked ${p.name} as in. Welcome, ${p.name}.`, actions: [{ type: "checkin", who: p.id }] }; }
-    if (/^(hi|hello|hey)\b/.test(t) && t.split(" ").length < 4) return { reply: pick(["Hey! I run the floor for this store. Tell me what needs doing and I'll find the right person.", "Hi there. Give me a task, or a few, and I'll hand them out."]), actions: [] };
+    if (/^(hi|hello|hey)\b/.test(t) && t.split(" ").length < 4) return { reply: pick(["Hey, good to meet you! I help run the floor here. Tell me what needs doing, and I'll find the right person.", "Hi there. Give me a task, or a few, and I'll hand them out."]), actions: [] };
     if (/discount|% off|price override|refund/.test(t)) return { reply: "That one's yours only. I never approve discounts or refunds, so I've put it on the manager's desk as a card.", actions: [{ type: "task", title: cap(text.trim()), sec: "till", who: s.staff[0].id, why: "Discounts are Yours only" }] };
     const acts = [], said = [];
     for (const c of clauses(text)) {
@@ -73,8 +73,8 @@
       said.push(`${p.name} has ${lower(title)}`);
     }
     if (!acts.length) return { reply: pick(["Hmm, I'm not sure what to hand out there. Try something like: restock the linen shirts and clean the entrance.", "Sorry, I missed the task in that. What needs doing on the floor?"]), actions: [] };
-    const open = pick(["On it. ", "Got it. ", "Sure, ", "Done. ", "Okay, "]);
-    const tail = pick([" I'll tell you when they're done.", " Anything else?", " Want me to chase them in 30 minutes?", ""]);
+    const open = pick(["Okay, on it. ", "Sure thing. ", "Got it, ", "Mm, okay. So, ", "Right, "]);
+    const tail = pick([" I'll let you know when they're done.", " Anything else on your mind?", " Want me to check back with them in half an hour?", " That should keep the floor moving."]);
     return { reply: hi + open + join(said) + "." + tail, actions: acts };
   }
   const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
