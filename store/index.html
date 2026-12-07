@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live store · Handovo demo · Sijo Joseph</title>
+<meta name="description" content="A live Handovo dashboard for a generated demo store: assign tasks, see who has checked in.">
+<link rel="icon" href="../assets/brand/sj-mark-white.svg">
+<style>
+@font-face { font-family: Mona; src: url(../fonts/gsflex-400-700.woff2) format("woff2"); font-weight: 400 700; }
+:root { --blue:#2F3BEA; --b4:#6E78FF; --lime:#D4FF3A; --bg:#0B0B0F; --tile:#16161C; --inset:#1E1E26; --sep:#2A2A33; --fg:#F4F4F7; --mute:#9A9AA6; --green:#3BD16F; --red:#FF5A5F; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Mona, system-ui, sans-serif; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; font-size: 15px; }
+header { display: flex; align-items: center; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--sep); flex-wrap: wrap; }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--blue); display: grid; place-items: center; font-weight: 700; }
+header h1 { font-size: 18px; } header p { color: var(--mute); font-size: 13px; margin-top: 2px; }
+.sp { flex: 1; }
+.btn { background: var(--tile); border: 1px solid var(--sep); color: var(--fg); border-radius: 99px; padding: 9px 14px; font: 14px Mona; cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--fg); } .btn.pri { background: var(--blue); border-color: var(--blue); } .btn.lime { background: var(--lime); color: var(--bg); border-color: var(--lime); font-weight: 600; }
+main { padding: 24px 28px 48px; display: grid; gap: 22px; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); max-width: 1320px; margin: 0 auto; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 18px; } }
+.kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi { background: var(--tile); border: 1px solid var(--sep); border-radius: 16px; padding: 16px; }
+.kpi span { color: var(--mute); font-size: 13px; } .kpi b { display: block; font-size: 30px; letter-spacing: -.02em; margin-top: 6px; }
+section { background: var(--tile); border: 1px solid var(--sep); border-radius: 18px; padding: 18px; min-width: 0; }
+section h2 { font-size: 17px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+section h2 small { color: var(--mute); font-weight: 400; font-size: 13px; }
+.assign { display: grid; gap: 10px; margin-bottom: 16px; }
+textarea, select { width: 100%; background: var(--inset); color: var(--fg); border: 1px solid var(--sep); border-radius: 12px; font: 15px/1.45 Mona; padding: 12px; }
+textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { outline: none; border-color: var(--b4); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .row select { flex: 1; min-width: 160px; }
+.hint { color: var(--mute); font-size: 13px; }
+.filters { display: flex; gap: 6px; } .filters button { background: transparent; border: 1px solid var(--sep); color: var(--mute); border-radius: 99px; padding: 5px 11px; font: 13px Mona; cursor: pointer; }
+.filters button.on { color: var(--fg); border-color: var(--fg); }
+.task { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 12px 4px; border-top: 1px solid var(--sep); }
+.task input { width: 18px; height: 18px; accent-color: var(--green); cursor: pointer; }
+.task b { font-weight: 600; } .task.done b { color: var(--mute); text-decoration: line-through; }
+.task span { display: block; color: var(--mute); font-size: 13px; margin-top: 3px; }
+.tag { font-size: 12px; padding: 4px 9px; border-radius: 99px; background: var(--inset); color: var(--mute); white-space: nowrap; }
+.tag.v { background: rgba(110,120,255,.16); color: #AEB4FF; }
+.staff { display: grid; gap: 2px; }
+.p { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 8px 4px; border-top: 1px solid var(--sep); }
+.av { width: 34px; height: 34px; border-radius: 50%; background: var(--inset); display: grid; place-items: center; font-size: 13px; font-weight: 600; position: relative; }
+.av.in::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); border: 2px solid var(--tile); }
+.p span { display: block; color: var(--mute); font-size: 12px; }
+.p .btn { padding: 5px 10px; font-size: 12px; }
+.when { color: var(--mute); font-size: 12px; white-space: nowrap; }
+.empty { color: var(--mute); padding: 18px 4px; border-top: 1px solid var(--sep); }
+.note { grid-column: 1 / -1; color: var(--mute); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">H</div>
+  <div><h1>City Centre Fashion · demo store</h1><p id="sub">Generated data · resets daily</p></div>
+  <div class="sp"></div>
+  <a class="btn lime" href="../teammate/" target="_blank" rel="noopener">🎙 Talk to the teammate</a>
+  <button class="btn" id="reset">Reset demo</button>
+</header>
+<main>
+  <div class="kpis">
+    <div class="kpi"><span>Checked in</span><b id="kIn">–</b></div>
+    <div class="kpi"><span>Open tasks</span><b id="kOpen">–</b></div>
+    <div class="kpi"><span>Done today</span><b id="kDone">–</b></div>
+    <div class="kpi"><span>From voice</span><b id="kVoice">–</b></div>
+  </div>
+  <section>
+    <h2>Tasks <div class="filters" id="filters"><button class="on" data-f="open">Open</button><button data-f="done">Done</button><button data-f="all">All</button></div></h2>
+    <div class="assign">
+      <textarea id="many" placeholder="Assign several at once, one per line:&#10;Restock the denim wall&#10;Clean fitting room 2&#10;Count the white linen shirts"></textarea>
+      <div class="row"><select id="to"><option value="">Let the agent pick the right person</option></select><button class="btn pri" id="go">Assign</button></div>
+      <p class="hint" id="hint">The agent picks someone who's checked in, on that section, with the fewest open tasks.</p>
+    </div>
+    <div id="tasks"></div>
+  </section>
+  <section>
+    <h2>Team today <small id="tIn"></small></h2>
+    <div class="staff" id="staff"></div>
+  </section>
+  <p class="note">A demo by Sijo Joseph. Everyone here is made up, and the data lives only in your browser.</p>
+</main>
+<script src="../teammate/engine.js"></script>
+<script>
+const $ = (i) => document.getElementById(i); let F = "open";
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tm = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function render() {
+  const s = HV.load(), open = s.tasks.filter((t) => t.status === "open"), inn = s.staff.filter((p) => p.inAt);
+  $("kIn").textContent = `${inn.length}/${s.staff.length}`; $("kOpen").textContent = open.length;
+  $("kDone").textContent = s.tasks.length - open.length; $("kVoice").textContent = s.tasks.filter((t) => /^Voice/.test(t.by)).length;
+  $("tIn").textContent = `${inn.length} in · ${s.staff.length - inn.length} not yet`;
+  const sel = $("to"), keep = sel.value; sel.length = 1; s.staff.filter((p) => p.role !== "Store manager").forEach((p) => sel.add(new Option(`${p.name} · ${p.role}${p.inAt ? "" : " (not in)"}`, p.id))); sel.value = keep;
+  const list = s.tasks.filter((t) => F === "all" || t.status === F);
+  $("tasks").innerHTML = list.length ? list.map((t) => `<div class="task ${t.status}"><input type="checkbox" data-id="${t.id}" ${t.status === "done" ? "checked" : ""} aria-label="Mark done"><div><b>${esc(t.title)}</b><span>${esc(HV.name(s, t.who))} · ${HV.SECT[t.sec]} · ${esc(t.why || t.by)}</span></div><div style="text-align:right"><span class="tag ${/^Voice/.test(t.by) ? "v" : ""}">${esc(t.by)}</span><div class="when" style="margin-top:6px">${tm(t.at)}</div></div></div>`).join("") : `<p class="empty">Nothing ${F === "done" ? "done" : "open"} yet. Talk to the teammate, or assign above.</p>`;
+  $("staff").innerHTML = s.staff.map((p) => { const n = s.tasks.filter((t) => t.who === p.id && t.status === "open").length;
+    return `<div class="p"><div class="av ${p.inAt ? "in" : ""}">${p.name.slice(0, 2)}</div><div><b>${p.name}</b><span>${p.role} · ${HV.SECT[p.sec]}${n ? ` · ${n} open` : ""}</span></div>${p.inAt ? `<span class="when">In ${tm(p.inAt)}</span>` : `<button class="btn" data-ci="${p.id}">Check in</button>`}</div>`; }).join("");
+}
+$("tasks").onchange = (e) => { const s = HV.load(), t = s.tasks.find((x) => x.id === e.target.dataset.id); if (t) { t.status = e.target.checked ? "done" : "open"; HV.save(s); render(); } };
+$("staff").onclick = (e) => { const id = e.target.dataset.ci; if (id) { HV.apply(HV.load(), [{ type: "checkin", who: id }], "Dashboard"); render(); } };
+$("filters").onclick = (e) => { if (!e.target.dataset.f) return; F = e.target.dataset.f; [...$("filters").children].forEach((b) => b.classList.toggle("on", b === e.target)); render(); };
+$("go").onclick = async () => {
+  const lines = $("many").value.split("\n").map((l) => l.trim()).filter(Boolean); if (!lines.length) return;
+  const to = $("to").value;
+  if (to) HV.apply(HV.load(), lines.map((title) => ({ type: "task", title, who: to, sec: HV.load().staff.find((p) => p.id === to).sec, why: "Assigned by you" })), "Dashboard");
+  else for (const l of lines) await HV.ask(l);
+  $("many").value = ""; $("hint").textContent = `Assigned ${lines.length} task${lines.length > 1 ? "s" : ""}.`; render();
+};
+$("reset").onclick = () => { if (confirm("Reset the demo store to this morning?")) { HV.reset(); render(); } };
+HV.onSync(render); render(); setInterval(render, 15000);
+</script>
+</body>
+</html>

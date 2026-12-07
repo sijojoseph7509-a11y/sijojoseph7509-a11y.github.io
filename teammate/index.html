@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talk to Handovo, my AI teammate · Sijo Joseph</title>
+<meta name="description" content="Speak a task. Handovo, the AI floor teammate I designed, hands it to the right person in a demo store.">
+<link rel="icon" href="../assets/brand/sj-mark-white.svg">
+<style>
+@font-face { font-family: Mona; src: url(../fonts/gsflex-400-700.woff2) format("woff2"); font-weight: 400 700; }
+:root { --blue:#2F3BEA; --lime:#D4FF3A; --bg:#0B0B0F; --tile:#16161C; --sep:#2A2A33; --fg:#F4F4F7; --mute:#9A9AA6; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font-family: Mona, system-ui, sans-serif; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; align-items: center; padding: 28px 20px 40px; }
+body.embed { padding-top: 18px; }
+.top { width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--mute); }
+.top a { color: var(--fg); text-decoration: none; border: 1px solid var(--sep); padding: 8px 14px; border-radius: 99px; }
+.top a:hover { border-color: var(--fg); }
+.badge { display: inline-flex; gap: 8px; align-items: center; }
+.badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+.badge.live i { background: #3BD16F; box-shadow: 0 0 0 4px rgba(59,209,111,.18); }
+h1 { font-size: clamp(30px, 5vw, 46px); letter-spacing: -.03em; line-height: 1.05; text-align: center; margin-top: 36px; max-width: 640px; }
+.sub { color: var(--mute); font-size: 17px; line-height: 1.5; text-align: center; margin-top: 14px; max-width: 520px; }
+.mic { margin-top: 40px; width: 168px; height: 168px; flex: none; border-radius: 50%; border: 0; background: var(--blue); color: #fff; cursor: pointer; position: relative; display: grid; place-items: center; transition: transform .2s; }
+.mic:hover { transform: scale(1.04); } .mic:focus-visible { outline: 3px solid var(--lime); outline-offset: 6px; }
+.mic svg { width: 64px; height: 64px; }
+.mic::before, .mic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--blue); opacity: 0; }
+.mic.on { background: var(--lime); color: var(--bg); }
+.mic.on::before, .mic.on::after { border-color: var(--lime); animation: ring 1.6s ease-out infinite; } .mic.on::after { animation-delay: .8s; }
+.mic.think { background: #23232C; } .mic.think svg { animation: pulse 1s ease-in-out infinite; }
+@keyframes ring { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes pulse { 50% { opacity: .35; } }
+.state { margin-top: 18px; font-size: 15px; color: var(--mute); min-height: 22px; text-align: center; }
+form { margin-top: 18px; width: 100%; max-width: 560px; display: flex; gap: 8px; }
+input { flex: 1; min-width: 0; background: var(--tile); border: 1px solid var(--sep); color: var(--fg); font: inherit; font-size: 16px; padding: 14px 16px; border-radius: 14px; }
+input:focus { outline: none; border-color: var(--blue); }
+form button { background: var(--fg); color: var(--bg); border: 0; border-radius: 14px; padding: 0 18px; font: 600 15px Mona; cursor: pointer; }
+.tries { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 14px; max-width: 640px; }
+.tries button { background: transparent; color: var(--mute); border: 1px solid var(--sep); border-radius: 99px; padding: 8px 14px; font: 14px Mona; cursor: pointer; }
+.tries button:hover { color: var(--fg); border-color: var(--fg); }
+.chat { width: 100%; max-width: 640px; margin-top: 30px; display: grid; gap: 12px; }
+.msg { padding: 14px 16px; border-radius: 16px; font-size: 16px; line-height: 1.45; max-width: 86%; }
+.me { justify-self: end; background: var(--blue); }
+.ai { background: var(--tile); border: 1px solid var(--sep); }
+.ai small { display: block; color: var(--mute); font-size: 12px; margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+.card { background: var(--tile); border: 1px solid var(--sep); border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: 15px; box-shadow: inset 3px 0 0 var(--blue); }
+.card b { font-weight: 600; } .card span { color: var(--mute); font-size: 13px; display: block; margin-top: 3px; }
+.card button { background: transparent; border: 1px solid var(--sep); color: var(--fg); border-radius: 99px; padding: 6px 12px; font: 13px Mona; cursor: pointer; }
+.foot { margin-top: auto; padding-top: 36px; color: var(--mute); font-size: 13px; text-align: center; max-width: 560px; line-height: 1.5; }
+.name { margin-top: 10px; font-size: 14px; color: var(--mute); }
+.name input { flex: none; padding: 6px 10px; font-size: 14px; border-radius: 10px; width: 150px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="top"><span class="badge" id="badge"><i></i><span id="mode">Checking the brain…</span></span><a href="../store/" target="_blank" rel="noopener">Open the live store ↗</a></div>
+<h1>Hi, I'm Handovo. Tell me what the floor needs.</h1>
+<p class="sub">I'm the AI teammate Sijo designed for store managers. Say a task, or a few, and I'll hand each one to the right person in our demo store.</p>
+<button class="mic" id="mic" aria-label="Start talking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+<p class="state" id="state" aria-live="polite">Tap the mic and talk</p>
+<form id="f"><input id="q" placeholder="…or type it here" autocomplete="off" aria-label="Type a task"><button>Send</button></form>
+<p class="name">Your name, so I can use it: <input id="who" maxlength="30" placeholder="optional" aria-label="Your name"></p>
+<div class="tries" id="tries">
+  <button>Get the entrance cleaned and count the linen shirts</button>
+  <button>Who's checked in?</button>
+  <button>Ask Nikhil to fix the sale signage</button>
+  <button>Customer wants 15% off</button>
+  <button>How are we doing?</button>
+</div>
+<div class="chat" id="chat" aria-live="polite"></div>
+<p class="foot">A demo with made-up staff. Your words stay in this browser and are never stored. When Sijo's Mac is online, the live AI model answers; otherwise I use scripted replies. I never approve discounts, and every task has an undo.</p>
+<script src="engine.js"></script>
+<script>
+const $ = (i) => document.getElementById(i), chat = $("chat"), mic = $("mic"), state = $("state");
+if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
+$("who").value = localStorage.getItem("hv-who") || ""; $("who").oninput = (e) => localStorage.setItem("hv-who", e.target.value.trim());
+HV.bridgeUrl().then((u) => { $("mode").textContent = u ? "Live AI on Sijo's Mac" : "Scripted mode"; $("badge").classList.toggle("live", !!u); });
+
+// voice out: pick a warm, natural English voice if the device has one
+let voice; const pickVoice = () => { const v = speechSynthesis.getVoices(); voice = v.find((x) => /Samantha|Google UK English Female|Microsoft (Aria|Jenny)|Karen|Moira|Serena/i.test(x.name)) || v.find((x) => /^en(-|_)(IN|GB|US)/i.test(x.lang)) || v[0]; };
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(t) { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.rate = 1.03; u.pitch = 1.02; speechSynthesis.speak(u); }
+
+function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; chat.prepend(d); return d; }
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function send(text) {
+  text = text.trim(); if (!text) return;
+  bubble("me", esc(text)); mic.className = "mic think"; state.textContent = "Thinking…";
+  const before = new Set(HV.load().tasks.map((t) => t.id));
+  const r = await HV.ask(text, $("who").value.trim());
+  const s = HV.load(), fresh = s.tasks.filter((t) => !before.has(t.id));
+  const b = bubble("ai", `<small>${r.mode === "live" ? "Handovo · live AI" : "Handovo"}</small>${esc(r.reply)}`);
+  fresh.reverse().forEach((t) => { const c = document.createElement("div"); c.className = "card"; c.innerHTML = `<div><b>${esc(t.title)}</b><span>${esc(HV.name(s, t.who))} · ${HV.SECT[t.sec]} · ${esc(t.why)}</span></div><button>Undo</button>`;
+    c.querySelector("button").onclick = () => { const st = HV.load(); st.tasks = st.tasks.filter((x) => x.id !== t.id); HV.save(st); c.remove(); say("Okay, removed."); }; b.after(c); });
+  mic.className = "mic"; state.textContent = "Tap the mic and talk"; say(r.reply);
+}
+$("f").onsubmit = (e) => { e.preventDefault(); send($("q").value); $("q").value = ""; };
+$("tries").onclick = (e) => { if (e.target.tagName === "BUTTON") send(e.target.textContent); };
+
+// voice in: the browser's own speech recognition (Chrome, Edge, Safari). Firefox users type instead.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec, heard = "";
+if (!SR) { mic.onclick = () => { state.textContent = "Voice isn't supported in this browser, so type below."; $("q").focus(); }; }
+else mic.onclick = () => {
+  if (rec) { rec.stop(); return; }
+  speechSynthesis && speechSynthesis.cancel();
+  rec = new SR(); rec.lang = "en-IN"; rec.interimResults = true; heard = "";
+  rec.onstart = () => { mic.className = "mic on"; state.textContent = "Listening…"; };
+  rec.onresult = (e) => { heard = [...e.results].map((x) => x[0].transcript).join(" "); state.textContent = "“" + heard + "”"; };
+  rec.onerror = (e) => { state.textContent = e.error === "not-allowed" ? "Mic blocked. Allow it in the address bar, or type below." : "I didn't catch that. Try again?"; };
+  rec.onend = () => { rec = null; mic.className = "mic"; if (heard) send(heard); else if (state.textContent === "Listening…") state.textContent = "Tap the mic and talk"; };
+  rec.start();
+};
+</script>
+</body>
+</html>

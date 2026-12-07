@@ -98,7 +98,7 @@ void main(){
     const done = () => s.classList.add("cfx-done");
     if (i < 1 || reduce) return done();
     s.addEventListener("transitionend", (e) => { if (e.target === s && /mask/.test(e.propertyName)) done(); });
-    const mo = new MutationObserver(() => { if (s.classList.contains("cfx-in")) { setTimeout(done, 1800); mo.disconnect(); } }); mo.observe(s, { attributes: true, attributeFilter: ["class"] });
+  const mo = new MutationObserver(() => { if (s.classList.contains("cfx-in")) { setTimeout(done, 1800); mo.disconnect(); } }); mo.observe(s, { attributes: true, attributeFilter: ["class"] });
     cleanups.push(() => mo.disconnect());
   });
   cleanups.push(() => io.disconnect());
@@ -262,6 +262,18 @@ void main(){
       a.append(u, ar);
     }
     place(i, a, x, y, w, h);
+  });
+
+  // v229 live embeds: [[section, x, y, w, h, url, title]], a real page (e.g. the Handovo voice teammate) laid over the still.
+  // The page renders at its designed size (w x h) and is scaled to the still, so it lines up at any window width.
+  if (opts.embeds) opts.embeds.forEach(([i, x, y, w, h, url, title]) => {
+    if (!secs[i]) return;
+    const box = document.createElement("div"); box.className = "cfx-embed-box"; box.style.cssText = "position:absolute;z-index:3;overflow:hidden;border-radius:22px;background:#0B0B0F";
+    const f = document.createElement("iframe"); f.className = "cfx-embed"; f.title = title; f.allow = "microphone";
+    f.style.cssText = `position:absolute;left:0;top:0;border:0;width:${w}px;height:${h}px;transform-origin:0 0;background:#0B0B0F`;
+    f.src = base + url; box.appendChild(f); place(i, box, x, y, w, h);
+    const fit = () => { const k = box.clientWidth / w; f.style.transform = `scale(${k})`; box.style.height = h * k + "px"; };
+    const ro = new ResizeObserver(fit); ro.observe(box); fit(); cleanups.push(() => ro.disconnect());
   });
 
   const mo = new MutationObserver(() => { if (!caseEl.isConnected) { cleanups.forEach((f) => { try { f(); } catch (_) {} }); mo.disconnect(); } });
