@@ -9,7 +9,9 @@ from PIL import Image
 V = sys.argv[1] if len(sys.argv) > 1 else "1"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(ROOT)
-SRC, OUT = "tools/handovo/case.html", "work/handovo"
+import os
+SRC, OUT = "tools/handovo/case.html", os.environ.get("OUT", "work/handovo")
+SLUG = OUT.split("/")[-1]
 os.makedirs(OUT + "/m", exist_ok=True)
 THEMES = {"blue": ("#2F3BEA", "#FFFFFF", "#E3E5FF"), "dark": ("#0B0B0F", "#FFFFFF", "#C9C9D6"),
           "lime": ("#D4FF3A", "#000000", "#1A1A1A"), "paper": ("#F4F4F7", "#0B0B0F", "#2A2A33"), "": ("#FFFFFF", "#0B0B0F", "#2A2A33")}
@@ -127,7 +129,7 @@ for i, s in enumerate(p.secs):
         elif kind == "h3": rows.append(f'<div class="rk"><h3 class="t x5" style="color:{fg}"><span class="f-sans" style="font-weight:600">{t}</span></h3></div>')
         else: rows.append(f'<div class="rk"><p class="t p" style="color:{body}"><span class="f-sans" style="font-weight:400">{t}</span></p></div>')
     out.append(f'<section class="rs" id="s{i+1:02d}" style="--bg:{bg};--fg:{fg}" data-i="{i}"><div class="rs-in">{"".join(rows)}</div></section>')
-main = f'<main class="rd rd-handovo" id="reader" lang="en" data-slug="handovo">{"".join(out)}</main>'
+main = f'<main class="rd rd-handovo" id="reader" lang="en" data-slug="{SLUG}">{"".join(out)}</main>'
 open(f"{OUT}/reader.html", "w", encoding="utf-8").write(main)
 
 # stand-alone page: the Carekin page's frame with Handovo's details
@@ -135,12 +137,12 @@ t = open("work/carekin/index.html", encoding="utf-8").read()
 title, tag, summ = "Handovo", "Product Design · AI UX", "An AI operations layer for retail stores: the manager states the day's goal, the agent turns it into tasks on every staff phone, and rules the manager sets decide what it may do alone."
 head_end = t.index("<main"); tail_start = t.index("</main>") + len("</main>")
 frame = t[:head_end] + main + t[tail_start:]
-frame = frame.replace("work/carekin/", "work/handovo/").replace("Carekin: UX / Product Design", f"{title}: {tag}").replace("<title>Carekin ·", f"<title>{title} ·")
+frame = frame.replace("work/carekin/", f"work/{SLUG}/").replace("Carekin: UX / Product Design", f"{title}: {tag}").replace("<title>Carekin ·", f"<title>{title} ·")
 frame = re.sub(r'(name="description" content=")[^"]*', lambda m: m.group(1) + html.escape(summ), frame)
 frame = re.sub(r'(property="og:description" content=")[^"]*', lambda m: m.group(1) + html.escape(summ), frame)
 frame = re.sub(r'"name": "Carekin", "description": "[^"]*"', f'"name": "{title}", "description": "{summ}"', frame)
 frame = frame.replace('"genre": "UX / Product Design"', f'"genre": "{tag}"').replace('content="#0F3B38"', 'content="#2F3BEA"')
-frame = re.sub(r'<p class="rp-meta">.*?</p>', f'<p class="rp-meta"><span>{tag}</span><span>Pilot build for one real store</span><a href="./?open=case:handovo">See the original layout ›</a></p>', frame, flags=re.S)
+frame = re.sub(r'<p class="rp-meta">.*?</p>', f'<p class="rp-meta"><span>{tag}</span><span>Pilot build for one real store</span><a href="./?open=case:{SLUG}">See the original layout ›</a></p>', frame, flags=re.S)
 frame = re.sub(r'<h1 class="rp-title">.*?</h1>', f'<h1 class="rp-title">{title}</h1>', frame, flags=re.S)
 frame = frame.replace('<a href="work/carekin/" aria-current="page">Carekin</a>', '<a href="work/carekin/">Carekin</a>').replace('<a href="work/handovo/">Handovo</a>', '<a href="work/handovo/" aria-current="page">Handovo</a>')
 frame = re.sub(r'<div class="rp-next">.*?</div>', '<div class="rp-next"><span>Next case study</span><a href="work/ekmaati/">Ekmaati ›</a></div>', frame, flags=re.S)

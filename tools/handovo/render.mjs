@@ -6,7 +6,7 @@ import { createRequire } from "module"; import fs from "fs"; import os from "os"
 const mac = !!process.env.QA_DEPS;
 const require = createRequire((mac ? process.env.QA_DEPS : execFileSync("npm", ["root", "-g"]).toString().trim()) + "/");
 const puppeteer = require(mac ? "puppeteer-core" : "puppeteer");
-const url = process.argv[2], out = "work/handovo", tmp = fs.mkdtempSync(os.tmpdir() + "/ho-"); fs.mkdirSync(out + "/fx", { recursive: true });
+const url = process.argv[2], out = process.env.OUT || "work/handovo", tmp = fs.mkdtempSync(os.tmpdir() + "/ho-"); fs.mkdirSync(out + "/fx", { recursive: true });
 const b = await puppeteer.launch(mac ? { executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: "new" } : { headless: true, args: ["--no-sandbox"] });
 const p = await b.newPage(); await p.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
 await p.goto(url, { waitUntil: "networkidle0" }); await p.evaluate(() => document.fonts.ready);
