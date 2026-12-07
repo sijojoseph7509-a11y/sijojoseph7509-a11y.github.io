@@ -85,21 +85,27 @@ function loadKokoro() {
     .then((t) => (kokoro = t)).catch(() => (kokoro = false));
   return kokoroLoading;
 }
+(window.requestIdleCallback || setTimeout)(() => loadKokoro());   // warm the voice up before anyone talks
 HV.bridgeUrl().then(async (u) => { if (u) try { cloned = (await fetch(u + "/voice")).ok ? u : null; } catch (_) {} });
 function robot(t) { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.rate = 1.03; speechSynthesis.speak(u); }
 function play(blob) { player.src = URL.createObjectURL(blob); return player.play(); }
+function playUntilEnd(blob) { return new Promise((r) => { player.onended = r; play(blob).catch(r); }); }
+// instant, warm acknowledgements in Sijo's own voice, played the moment you finish talking while the full reply is made
+const ACKS = ["mm-hmm", "okay", "got-it", "sure", "right"].map((n) => `voice/${n}.mp3`), ackPlayer = new Audio();
+ACKS.forEach((u) => fetch(u).catch(() => {}));
+function ack() { ackPlayer.src = ACKS[Math.floor(Math.random() * ACKS.length)]; ackPlayer.play().catch(() => {}); }
 async function say(t) {
   turn++; player.pause(); "speechSynthesis" in window && speechSynthesis.cancel();
-  if (cloned) try { const r = await fetch(cloned + "/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t.slice(0, 400) }) }); if (r.ok) return play(await r.blob()); } catch (_) {}
-  if (kokoro === null) { state.textContent = "Warming up my voice…"; await Promise.race([loadKokoro(), new Promise((r) => setTimeout(r, 9000))]); state.textContent = "Tap the mic and talk"; }
-  if (kokoro) try {   // speak phrase by phrase with human-length pauses; the next phrase is made while this one plays
-    const parts = (t.match(/[^,.!?;:\u2014]+[,.!?;:\u2014]*/g) || [t]).map((x) => x.trim()).filter((x) => x.replace(/[^a-z0-9]/gi, "").length > 1), my = ++turn;
-    const gen = (x) => kokoro.generate(x.replace(/[,;:\u2014]$/, ""), { voice: "af_heart", speed: 0.94 });
+  if (!cloned && kokoro === null) await Promise.race([loadKokoro(), new Promise((r) => setTimeout(r, 4000))]);
+  const gen = cloned ? (x) => fetch(cloned + "/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: x }) }).then((r) => (r.ok ? r.blob() : Promise.reject()))
+    : kokoro ? (x) => kokoro.generate(x.replace(/[,;:\u2014]$/, ""), { voice: "af_heart", speed: 0.94 }).then((a) => a.toBlob()) : null;
+  if (gen) try {   // phrase by phrase with human-length pauses; the next phrase is made while this one plays
+    const parts = (t.match(cloned ? /[^.!?]+[.!?]*/g : /[^,.!?;:\u2014]+[,.!?;:\u2014]*/g) || [t]).map((x) => x.trim()).filter((x) => x.replace(/[^a-z0-9]/gi, "").length > 1), my = ++turn;
     let next = gen(parts[0]);
     for (let i = 0; i < parts.length; i++) {
       const a = await next; if (my !== turn) return;
       if (i + 1 < parts.length) next = gen(parts[i + 1]);
-      await play(a.toBlob()); await new Promise((r) => (player.onended = r));
+      await playUntilEnd(a);
       const end = parts[i].slice(-1), gap = /[,\u2014]/.test(end) ? 140 : /[;:]/.test(end) ? 240 : end === "?" ? 520 : 420;
       await new Promise((r) => setTimeout(r, gap + Math.random() * 120));
     }
@@ -111,7 +117,7 @@ async function say(t) {
 function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; chat.prepend(d); return d; }
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 async function send(text) {
-  text = text.trim(); if (!text) return; loadKokoro();
+  text = text.trim(); if (!text) return; ack(); loadKokoro();
   bubble("me", esc(text)); mic.className = "mic think"; state.textContent = "Thinking…";
   const before = new Set(HV.load().tasks.map((t) => t.id));
   const r = await HV.ask(text, $("who").value.trim());
