@@ -276,6 +276,13 @@ void main(){
     const ro = new ResizeObserver(fit); ro.observe(box); fit(); cleanups.push(() => ro.disconnect());
   });
 
+  // v232 outbound links: [[section, x, y, w, h, url, label]], a real link laid over a button drawn in the still (opens in a new tab)
+  if (opts.hrefs) opts.hrefs.forEach(([i, x, y, w, h, url, label]) => {
+    if (!secs[i]) return;
+    const a = document.createElement("a"); a.href = base + url; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", label);
+    a.style.cssText = "position:absolute;z-index:3;border-radius:99px;cursor:pointer"; place(i, a, x, y, w, h);
+  });
+
   const mo = new MutationObserver(() => { if (!caseEl.isConnected) { cleanups.forEach((f) => { try { f(); } catch (_) {} }); mo.disconnect(); } });
   mo.observe(caseEl.ownerDocument.body, { childList: true, subtree: true });
 }

@@ -74,15 +74,41 @@ if (new URLSearchParams(location.search).has("embed")) document.body.classList.a
 $("who").value = localStorage.getItem("hv-who") || ""; $("who").oninput = (e) => localStorage.setItem("hv-who", e.target.value.trim());
 HV.bridgeUrl().then((u) => { $("mode").textContent = u ? "Live AI on Sijo's Mac" : "Scripted mode"; $("badge").classList.toggle("live", !!u); });
 
-// voice out: pick a warm, natural English voice if the device has one
+// voice out, most human first: (1) Sijo's own cloned voice from his Mac when the bridge is online, (2) Kokoro, an open-source
+// neural voice that runs in this browser (free, ~80 MB, cached), (3) the device's built-in voice while Kokoro loads or if it can't.
 let voice; const pickVoice = () => { const v = speechSynthesis.getVoices(); voice = v.find((x) => /Samantha|Google UK English Female|Microsoft (Aria|Jenny)|Karen|Moira|Serena/i.test(x.name)) || v.find((x) => /^en(-|_)(IN|GB|US)/i.test(x.lang)) || v[0]; };
 if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(t) { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.rate = 1.03; u.pitch = 1.02; speechSynthesis.speak(u); }
+const player = new Audio(); let turn = 0, kokoro = null, kokoroLoading = null, cloned = null;
+function loadKokoro() {
+  if (!kokoroLoading) kokoroLoading = import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm")
+    .then(({ KokoroTTS }) => KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "wasm" }))
+    .then((t) => (kokoro = t)).catch(() => (kokoro = false));
+  return kokoroLoading;
+}
+HV.bridgeUrl().then(async (u) => { if (u) try { cloned = (await fetch(u + "/voice")).ok ? u : null; } catch (_) {} });
+function robot(t) { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); if (voice) u.voice = voice; u.rate = 1.03; speechSynthesis.speak(u); }
+function play(blob) { player.src = URL.createObjectURL(blob); return player.play(); }
+async function say(t) {
+  turn++; player.pause(); "speechSynthesis" in window && speechSynthesis.cancel();
+  if (cloned) try { const r = await fetch(cloned + "/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t.slice(0, 400) }) }); if (r.ok) return play(await r.blob()); } catch (_) {}
+  if (kokoro === null) { state.textContent = "Warming up my voice…"; await Promise.race([loadKokoro(), new Promise((r) => setTimeout(r, 9000))]); state.textContent = "Tap the mic and talk"; }
+  if (kokoro) try {   // speak sentence by sentence: the next one is made while this one plays
+    const parts = t.match(/[^.!?]+[.!?]*/g).map((x) => x.trim()).filter(Boolean), my = ++turn;
+    let next = kokoro.generate(parts[0], { voice: "af_heart", speed: 1.02 });
+    for (let i = 0; i < parts.length; i++) {
+      const a = await next; if (my !== turn) return;
+      if (i + 1 < parts.length) next = kokoro.generate(parts[i + 1], { voice: "af_heart", speed: 1.02 });
+      await play(a.toBlob()); await new Promise((r) => (player.onended = r));
+    }
+    return;
+  } catch (_) {}
+  robot(t);
+}
 
 function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; chat.prepend(d); return d; }
 const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 async function send(text) {
-  text = text.trim(); if (!text) return;
+  text = text.trim(); if (!text) return; loadKokoro();
   bubble("me", esc(text)); mic.className = "mic think"; state.textContent = "Thinking…";
   const before = new Set(HV.load().tasks.map((t) => t.id));
   const r = await HV.ask(text, $("who").value.trim());
@@ -100,7 +126,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec, 
 if (!SR) { mic.onclick = () => { state.textContent = "Voice isn't supported in this browser, so type below."; $("q").focus(); }; }
 else mic.onclick = () => {
   if (rec) { rec.stop(); return; }
-  speechSynthesis && speechSynthesis.cancel();
+  player.pause(); "speechSynthesis" in window && speechSynthesis.cancel(); loadKokoro();
   rec = new SR(); rec.lang = "en-IN"; rec.interimResults = true; heard = "";
   rec.onstart = () => { mic.className = "mic on"; state.textContent = "Listening…"; };
   rec.onresult = (e) => { heard = [...e.results].map((x) => x[0].transcript).join(" "); state.textContent = "“" + heard + "”"; };

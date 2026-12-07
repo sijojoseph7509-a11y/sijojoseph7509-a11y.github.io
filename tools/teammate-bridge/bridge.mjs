@@ -5,6 +5,9 @@
 // {reply, actions}. The page validates every action again before applying it. Rate limits: 12 a minute per visitor, 400 a day.
 import http from "node:http";
 import { spawn } from "node:child_process";
+import fs from "node:fs"; import os from "node:os";
+// Sijo's cloned voice (optional): tools/teammate-bridge/voice.py runs on 127.0.0.1:8788 with his recording in ~/.handovo-voice/
+const VOICE = "http://127.0.0.1:8788", hasVoice = () => fs.existsSync(os.homedir() + "/.handovo-voice/ref.wav");
 
 const PORT = 8787, ORIGINS = new Set(["https://sijo.work", "https://www.sijo.work", "http://127.0.0.1:4310", "http://localhost:4310"]);
 const SYSTEM = `You are Handovo, an AI floor teammate for a fashion store manager, running in a public portfolio demo.
@@ -46,6 +49,14 @@ http.createServer(async (req, res) => {
   const o = req.headers.origin; if (ORIGINS.has(o)) { res.setHeader("access-control-allow-origin", o); res.setHeader("vary", "origin"); res.setHeader("access-control-allow-headers", "content-type"); }
   if (req.method === "OPTIONS") return res.writeHead(204).end();
   if (req.url === "/health") return res.writeHead(200, { "content-type": "text/plain" }).end("ok");
+  if (req.url === "/voice") { let ok = false; if (hasVoice()) try { ok = (await fetch(VOICE + "/health")).ok; } catch (_) {} return res.writeHead(ok ? 200 : 404).end(); }
+  if (req.url === "/speak" && req.method === "POST" && ORIGINS.has(o)) {
+    if (limited(req.headers["cf-connecting-ip"] || req.socket.remoteAddress)) return res.writeHead(429).end();
+    let b = ""; for await (const c of req) { b += c; if (b.length > 2000) return res.writeHead(413).end(); }
+    try { const { text } = JSON.parse(b); const r = await fetch(VOICE + "/speak", { method: "POST", body: String(text).slice(0, 400) });
+      if (!r.ok) throw new Error("voice " + r.status); return res.writeHead(200, { "content-type": "audio/wav" }).end(Buffer.from(await r.arrayBuffer()));
+    } catch (e) { console.error("speak failed:", e.message); return res.writeHead(502).end(); }
+  }
   if (req.url !== "/ask" || req.method !== "POST" || !ORIGINS.has(o)) return res.writeHead(404).end();
   const ip = req.headers["cf-connecting-ip"] || req.socket.remoteAddress;
   if (limited(ip)) return res.writeHead(429).end();
