@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live store · Handovo demo · Sijo Joseph</title>
 <meta name="description" content="A live Handovo dashboard for a generated demo store: assign tasks, see who has checked in.">
 <link rel="icon" href="../assets/brand/sj-mark-white.svg">
@@ -59,6 +59,7 @@ aside i { font-style: normal; background: var(--lime); color: var(--bg); border-
 .need { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 14px 4px; border-top: 1px solid var(--sep); }
 .need b { font-weight: 600; } .need span { display: block; color: var(--mute); font-size: 13px; margin-top: 4px; } .need .row { gap: 8px; }
 @media (max-width: 700px) { .need { grid-template-columns: 1fr; } }
+.need .chip { display: inline-block; }
 .chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--inset); color: var(--fg); margin-right: 8px; }
 .chip.u { background: rgba(255,90,95,.16); color: #FF8A8E; }
 .how ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; counter-reset: s; }
@@ -97,7 +98,7 @@ aside i { font-style: normal; background: var(--lime); color: var(--bg); border-
     <h2>Needs you <small>Only you can decide these. Nothing happens until you tap.</small></h2>
     <div id="need"></div>
   </section>
-  <section data-v="today tasks">
+  <section class="wide" data-v="tasks">
     <h2>Tasks <div class="filters" id="filters"><button class="on" data-f="open">Open</button><button data-f="done">Done</button><button data-f="all">All</button></div></h2>
     <div class="assign">
       <textarea id="many" placeholder="Assign several at once, one per line:&#10;Restock the denim wall&#10;Clean fitting room 2&#10;Count the white linen shirts"></textarea>
@@ -106,7 +107,7 @@ aside i { font-style: normal; background: var(--lime); color: var(--bg); border-
     </div>
     <div id="tasks"></div>
   </section>
-  <section data-v="today team">
+  <section class="wide" data-v="today team">
     <h2>Team today <small id="tIn"></small></h2>
     <div class="staff" id="staff"></div>
   </section>
