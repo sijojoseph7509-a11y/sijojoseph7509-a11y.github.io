@@ -121,6 +121,10 @@ aside i { font-style: normal; background: var(--lime); color: var(--bg); border-
   </section>
   <p class="note wide" data-v="today needs tasks team handover">A demo by Sijo Joseph. Everyone here is made up, and the data lives only in your browser.</p>
 </main></div>
+<script>   // when Sijo's Mac is live, open the full Handovo app instead of this lighter demo
+(async () => { try { const c = await (await fetch("../teammate/bridge.json?t=" + Date.now(), { cache: "no-store" })).json();
+  if (c.app) { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000); await fetch(c.app + "/login", { mode: "no-cors", signal: ctl.signal }); location.replace(c.app + "/login"); } } catch (_) {} })();
+</script>
 <script src="../teammate/engine.js"></script>
 <script>
 const $ = (i) => document.getElementById(i); let F = "open";
