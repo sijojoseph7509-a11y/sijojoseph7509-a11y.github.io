@@ -46,6 +46,15 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
 .p .btn { padding: 5px 10px; font-size: 12px; }
 .when { color: var(--mute); font-size: 12px; white-space: nowrap; }
 .empty { color: var(--mute); padding: 18px 4px; border-top: 1px solid var(--sep); }
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 72px); }
+aside { border-right: 1px solid var(--sep); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: calc(100vh - 72px); }
+aside button { text-align: left; background: transparent; border: 0; color: var(--fg); font: 15px Mona; padding: 10px 12px; border-radius: 10px; cursor: pointer; display: flex; justify-content: space-between; }
+aside button:hover { background: var(--tile); } aside button.on { background: var(--blue); }
+aside i { font-style: normal; background: var(--lime); color: var(--bg); border-radius: 99px; font-size: 12px; padding: 1px 8px; font-weight: 600; }
+@media (max-width: 900px) { .shell { grid-template-columns: 1fr; } aside { position: static; height: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--sep); } aside .hint { display: none; } aside button { white-space: nowrap; } }
+.bar { height: 10px; background: var(--inset); border-radius: 99px; overflow: hidden; margin-bottom: 16px; } .bar i { display: block; height: 100%; background: var(--green); }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.people div { background: var(--inset); border-radius: 12px; padding: 12px; } .people b { display: block; } .people span { color: var(--mute); font-size: 13px; }
 .wide { grid-column: 1 / -1; }
 .need { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 14px 4px; border-top: 1px solid var(--sep); }
 .need b { font-weight: 600; } .need span { display: block; color: var(--mute); font-size: 13px; margin-top: 4px; } .need .row { gap: 8px; }
@@ -69,18 +78,26 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
   <a class="btn lime" href="../teammate/" target="_blank" rel="noopener">🎙 Talk to the teammate</a>
   <button class="btn" id="reset">Reset demo</button>
 </header>
+<div class="shell"><aside id="nav">
+  <button class="on" data-v="today">Today</button><button data-v="needs">Needs you <i id="nNeed"></i></button><button data-v="tasks">Tasks</button><button data-v="team">Team</button><button data-v="handover">Handover</button>
+  <p class="hint" style="margin-top:auto">Anand Kumar · Manager<br>City Centre Fashion</p></aside>
 <main>
-  <div class="kpis">
+  <div class="kpis" data-v="today">
     <div class="kpi"><span>Checked in</span><b id="kIn">–</b></div>
     <div class="kpi"><span>Open tasks</span><b id="kOpen">–</b></div>
     <div class="kpi"><span>Done today</span><b id="kDone">–</b></div>
     <div class="kpi"><span>Needs you</span><b id="kNeed">–</b></div>
   </div>
-  <section class="wide">
+  <section class="wide" data-v="today">
+    <h2>Today's progress <small id="pTxt"></small></h2>
+    <div class="bar"><i id="pBar"></i></div>
+    <div id="people" class="people"></div>
+  </section>
+  <section class="wide" data-v="today needs">
     <h2>Needs you <small>Only you can decide these. Nothing happens until you tap.</small></h2>
     <div id="need"></div>
   </section>
-  <section>
+  <section data-v="today tasks">
     <h2>Tasks <div class="filters" id="filters"><button class="on" data-f="open">Open</button><button data-f="done">Done</button><button data-f="all">All</button></div></h2>
     <div class="assign">
       <textarea id="many" placeholder="Assign several at once, one per line:&#10;Restock the denim wall&#10;Clean fitting room 2&#10;Count the white linen shirts"></textarea>
@@ -89,20 +106,20 @@ textarea { min-height: 84px; resize: vertical; } textarea:focus, select:focus { 
     </div>
     <div id="tasks"></div>
   </section>
-  <section>
+  <section data-v="today team">
     <h2>Team today <small id="tIn"></small></h2>
     <div class="staff" id="staff"></div>
   </section>
-  <section class="wide">
+  <section class="wide" data-v="today handover">
     <h2>Done today <small>What the team and the agent finished, newest first</small></h2>
     <div id="log"></div>
   </section>
-  <section class="wide how">
+  <section class="wide how" data-v="handover">
     <h2>How handover works</h2>
     <ol><li><b>Staff say it their way</b><span>A message, a voice note or a photo, in their own language.</span></li><li><b>The agent reads it</b><span>It finds the task, the person and the section. It treats words as data, never orders.</span></li><li><b>Your rules decide</b><span>Handles it: done for you. Asks you: waits for a tap. Yours only: money and people stay with you.</span></li><li><b>You see only what needs you</b><span>Each card says why it came to you. Approve, decline or undo.</span></li><li><b>Evening handover</b><span>What's done, what's open and who's in carries over to the next shift.</span></li></ol>
   </section>
-  <p class="note">A demo by Sijo Joseph. Everyone here is made up, and the data lives only in your browser.</p>
-</main>
+  <p class="note wide" data-v="today needs tasks team handover">A demo by Sijo Joseph. Everyone here is made up, and the data lives only in your browser.</p>
+</main></div>
 <script src="../teammate/engine.js"></script>
 <script>
 const $ = (i) => document.getElementById(i); let F = "open";
@@ -119,7 +136,11 @@ const jl = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } 
 const needs = () => jl(NK, NEEDS0), logs = () => jl(LK, []);
 function logIt(t) { const l = logs(); l.unshift({ t, at: Date.now() }); localStorage.setItem(LK, JSON.stringify(l.slice(0, 40))); }
 function renderExtra() {
-  const n = needs(); $("kNeed").textContent = n.length;
+  const n = needs(); $("kNeed").textContent = n.length; $("nNeed").textContent = n.length || "";
+  { const s = HV.load(), tot = s.tasks.length, d = s.tasks.filter((t) => t.status === "done").length;
+    $("pTxt").textContent = `${d} of ${tot} tasks done · ${tot - d} open`; $("pBar").style.width = (tot ? (100 * d) / tot : 0) + "%";
+    $("people").innerHTML = s.staff.filter((p) => p.role !== "Store manager").map((p) => { const mine = s.tasks.filter((t) => t.who === p.id), dn = mine.filter((t) => t.status === "done").length;
+      return `<div><b>${p.name}</b><span>${p.inAt ? "In" : "Not in yet"} · ${dn}/${mine.length} done${mine.length - dn ? ` · ${mine.length - dn} open` : ""}</span></div>`; }).join(""); }
   $("need").innerHTML = n.length ? n.map((x) => `<div class="need"><div><b><span class="chip ${x.u ? "u" : ""}">${x.tag}</span>${esc(x.t)}</b><span>Why you're seeing this: ${esc(x.why)}</span></div><div class="row">${x.acts.map((a, i) => `<button class="btn ${i ? "" : "pri"}" data-n="${x.id}" data-a="${a}">${a}</button>`).join("")}</div></div>`).join("") : `<p class="empty">You're all caught up. New decisions show up here.</p>`;
   const s = HV.load(), done = s.tasks.filter((t) => t.status === "done").map((t) => ({ t: `${t.title} · ${HV.name(s, t.who)}`, at: t.doneAt || t.at }));
   const all = logs().concat(done).sort((a, b) => b.at - a.at);
@@ -133,7 +154,7 @@ function render() {
   renderExtra();
   const s = HV.load(), open = s.tasks.filter((t) => t.status === "open"), inn = s.staff.filter((p) => p.inAt);
   $("kIn").textContent = `${inn.length}/${s.staff.length}`; $("kOpen").textContent = open.length;
-  $("kDone").textContent = s.tasks.length - open.length; $("kVoice").textContent = s.tasks.filter((t) => /^Voice/.test(t.by)).length;
+  $("kDone").textContent = s.tasks.length - open.length;
   $("tIn").textContent = `${inn.length} in · ${s.staff.length - inn.length} not yet`;
   const sel = $("to"), keep = sel.value; sel.length = 1; s.staff.filter((p) => p.role !== "Store manager").forEach((p) => sel.add(new Option(`${p.name} · ${p.role}${p.inAt ? "" : " (not in)"}`, p.id))); sel.value = keep;
   const list = s.tasks.filter((t) => F === "all" || t.status === F);
@@ -152,7 +173,9 @@ $("go").onclick = () => {
   $("many").value = ""; $("hint").textContent = `Assigned: ${lines.map((l, i) => `${l} → ${names[i]}`).join(" · ")}`; render();
 };
 $("reset").onclick = () => { if (confirm("Reset the demo store to this morning?")) { HV.reset(); localStorage.removeItem(NK); localStorage.removeItem(LK); render(); } };
-HV.onSync(render); render(); setInterval(render, 15000);
+let V = "today"; function view() { document.querySelectorAll("[data-v]").forEach((e) => { if (e.tagName !== "BUTTON") e.style.display = e.dataset.v.split(" ").includes(V) ? "" : "none"; }); }
+$("nav").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; V = b.dataset.v; [...$("nav").children].forEach((x) => x.classList.toggle("on", x === b)); view(); if (V === "tasks") F = "all"; render(); };
+view(); HV.onSync(render); render(); setInterval(render, 15000);
 </script>
 </body>
 </html>
