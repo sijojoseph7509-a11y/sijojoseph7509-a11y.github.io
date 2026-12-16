@@ -1,0 +1,431 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Handovo · case study</title>
+<!-- Linear-style rebuild of the Handovo case study (Dec 2026). Same design system as tools/fairshare/case.html.
+     Rendered per <section> by tools/handovo/render.mjs (OUT=work/handovo-v5). Screens are the real build running the scripted
+     demo store (Loom & Co.); no AI illustrations. Every number is the one already cited in tools/handovo/case.html. -->
+<style>
+@font-face { font-family: Flex; src: url(../../fonts/gsflex-400-700.woff2) format("woff2"); font-weight: 400 700; }
+@font-face { font-family: Code; src: url(../../fonts/gscode-400.woff2) format("woff2"); font-weight: 400; }
+:root { --bg:#08090A; --p1:#0F1011; --p2:#141516; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --t1:#F7F8F8; --t2:#8A8F98; --t3:#62666D; --amber:#FFC46B; --green:#7FD98A; --coral:#FF8A70; --lav:#B8A3FF; --blue:#7C85FF; --bl:#2F3BEA; --lime:#D4FF3A; }
+* { box-sizing:border-box; margin:0; }
+html, body { background:var(--bg); }
+body { width:1440px; font:400 17px/1.55 Flex, sans-serif; color:var(--t1); -webkit-font-smoothing:antialiased; }
+section { position:relative; padding:120px 120px; background:var(--bg); overflow:hidden; }
+.lab { font:400 13px/1 Code; letter-spacing:.06em; text-transform:uppercase; color:var(--t2); }
+.num { font:400 13px/1 Code; color:var(--t2); display:flex; gap:12px; align-items:center; margin-bottom:28px; }
+.num b { color:var(--t1); font-weight:400; }
+.num::after { content:""; flex:1; height:1px; background:var(--line); }
+h1 { font:600 72px/1.02 Flex; letter-spacing:-.025em; }
+h2 { font:600 44px/1.1 Flex; letter-spacing:-.02em; max-width:900px; }
+h2 span, h1 span { color:var(--t2); }
+h3 { font:600 19px/1.3 Flex; letter-spacing:-.01em; }
+.mut { color:var(--t2); }
+.panel { background:var(--p1); border:1px solid var(--line); border-radius:16px; overflow:hidden; position:relative; }
+.grid { display:grid; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--line); gap:1px; }
+.grid > div { background:var(--p1); padding:30px 30px 32px; }
+.cell-lead { font:600 17px/1.5 Flex; color:var(--t1); }
+.cell-lead span { font-weight:400; color:var(--t2); }
+.big { font:600 56px/1 Flex; letter-spacing:-.03em; }
+.phone { border-radius:38px; box-shadow:0 0 0 1px rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.6); display:block; }
+.phone.a { border-radius:26px; }
+.cap { font-size:14px; color:var(--t2); margin-top:14px; line-height:1.45; }
+.cap b { color:var(--t1); font-weight:500; }
+.glow { position:absolute; border-radius:50%; filter:blur(110px); pointer-events:none; }
+.dots { display:grid; grid-template-columns:repeat(9,10px); gap:6px; margin:18px 0 16px; }
+.dots i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.12); }
+.dots i.on { background:var(--c); }
+.pill { display:inline-block; font:400 12px/1 Code; letter-spacing:.04em; padding:6px 9px; border-radius:6px; border:1px solid var(--line2); }
+.strike { text-decoration:line-through; text-decoration-color:var(--coral); text-decoration-thickness:2px; color:var(--t2); }
+table { width:100%; border-collapse:collapse; font-size:16px; }
+th { font:400 12px/1 Code; letter-spacing:.06em; text-transform:uppercase; color:var(--t2); text-align:left; padding:18px 24px; border-bottom:1px solid var(--line); }
+td { padding:18px 24px; border-bottom:1px solid var(--line); color:var(--t2); }
+td:first-child { color:var(--t1); font-weight:500; }
+tr:last-child td { border-bottom:0; }
+img { display:block; }
+.sw { height:72px; border-radius:10px; margin-bottom:14px; border:1px solid var(--line); }
+.tag { display:inline-block; font:500 13px/1 Flex; padding:7px 11px; border-radius:7px; }
+.t-h { background:rgba(47,59,234,.22); color:#AEB4FF; } .t-a { background:rgba(212,255,58,.14); color:var(--lime); } .t-y { border:1px solid var(--line2); color:var(--t1); } .t-o { background:rgba(255,255,255,.05); color:var(--t3); }
+.shot { border-radius:12px; box-shadow:0 0 0 1px rgba(255,255,255,.1); }
+.src { font:400 12px/1.4 Code; color:var(--t3); margin-top:18px; }
+.step { font:400 12px/1 Code; color:var(--blue); letter-spacing:.06em; text-transform:uppercase; }
+</style><body>
+
+<!-- 01 Hero -->
+<section style="padding:100px 120px 0">
+  <div style="display:flex; justify-content:space-between"><p class="lab">Handovo · Case study</p><p class="lab">Working pilot build · 2026</p></div>
+  <h1 style="margin-top:84px; max-width:1020px">An AI teammate that runs a store's day. <span>The manager only makes the decisions.</span></h1>
+  <p class="mut" style="font-size:20px; max-width:640px; margin-top:28px">She says the goal once. The agent turns it into tasks on every staff phone, follows up, and brings back only what a person must decide.</p>
+  <div class="panel" style="margin-top:72px; padding:40px 40px 0; background:linear-gradient(180deg,#11131C,#0F1011); border-bottom:0; border-radius:16px 16px 0 0">
+    <div class="glow" style="width:700px;height:300px;left:250px;top:-120px;background:rgba(47,59,234,.45)"></div>
+    <img src="shots/tour01.webp" width="1120" class="shot" style="position:relative; border-radius:10px 10px 0 0">
+  </div>
+</section>
+
+<!-- 02 Overview -->
+<section style="padding:0 120px 120px">
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); border-radius:0 0 16px 16px">
+    <div><p class="lab">Role</p><p style="margin-top:14px">Product designer. Strategy, UX/UI, AI behaviour, engineering, testing.</p></div>
+    <div><p class="lab">Platform</p><p style="margin-top:14px">Manager control room (web) and a staff phone app.</p></div>
+    <div><p class="lab">Research</p><p style="margin-top:14px">My years on the floor, 3 retail partners, a consented chat audit.</p></div>
+    <div><p class="lab">Result so far</p><p style="margin-top:14px"><b>0 unsafe actions</b> in 8,019 safety runs and 93 live AI cases.</p></div>
+  </div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:60px; margin-top:110px">
+    <h2 style="font-size:36px">The agent may never act past the manager's limit. <span>That one rule shaped every screen.</span></h2>
+    <p class="mut" style="padding-top:6px">Each kind of work has a setting the manager chooses: <b style="color:var(--t1);font-weight:500">Handles it</b>, <b style="color:var(--t1);font-weight:500">Asks you</b> or <b style="color:var(--t1);font-weight:500">Yours only</b>. Code enforces it. The AI reads messages; it never decides what it is allowed to do.</p>
+  </div>
+</section>
+
+<!-- 03 Try it (the live teammate is embedded over the empty panel by case-fx.js) -->
+<section style="height:940px; padding:110px 120px">
+  <p class="lab" style="color:var(--blue)">Try it yourself</p>
+  <h2 style="margin-top:22px; max-width:440px">Talk to Handovo. <span>Give the floor a task.</span></h2>
+  <p class="mut" style="max-width:420px; margin-top:24px">Tap the mic and say a task or a few. The AI teammate hands each one to the right person in a demo store and talks back. It never approves a discount.</p>
+  <p class="mut" style="max-width:420px; margin-top:16px">Then open the live store to assign more tasks and see who has checked in.</p>
+  <a id="storebtn" style="position:absolute; left:120px; top:619px; width:353px; height:60px; border-radius:12px; background:var(--t1); color:#08090A; font:600 17px/60px Flex; text-align:center; text-decoration:none">Open the live store dashboard ↗</a>
+  <p class="src" style="position:absolute; left:120px; top:700px; max-width:380px">Demo store, scripted staff. Nothing here reaches a real person.</p>
+  <div id="embed" class="panel" style="position:absolute; left:604px; top:110px; width:716px; height:720px; background:#0D0E12; display:flex; align-items:center; justify-content:center"><p class="lab">Live AI teammate</p></div>
+</section>
+
+<!-- 04 1.0 Problem -->
+<section>
+  <p class="num"><b>1.0</b> Problem</p>
+  <h2>I saw it every day as a visual merchandiser. <span>The plan never reached the whole floor.</span></h2>
+  <p class="mut" style="max-width:640px; margin-top:22px">At Marks &amp; Spencer and Vero Moda I turned head-office plans into what customers see, and watched how the day really ran.</p>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="lab">01</p><p class="cell-lead" style="margin-top:40px">The plan didn't reach everyone. <span>The later shift never heard the huddle.</span></p></div>
+    <div><p class="lab">02</p><p class="cell-lead" style="margin-top:40px">Tasks got lost in WhatsApp. <span>Buried under photos and “ok”s within the hour.</span></p></div>
+    <div><p class="lab">03</p><p class="cell-lead" style="margin-top:40px">The manager became the messenger. <span>Chasing people instead of selling.</span></p></div>
+    <div><p class="lab">04</p><p class="cell-lead" style="margin-top:40px">Head-office work landed late. <span>No one owned the follow-up.</span></p></div>
+  </div>
+</section>
+
+<!-- 05 Numbers -->
+<section style="padding-top:20px">
+  <h2>Was it just my stores? <span>Every country that measures it finds the same gap.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:56px">
+    <div><p class="big" style="color:var(--blue)">63%</p><p style="margin-top:16px">of frontline workers say leadership's messages don't reach them.</p><p class="src">Microsoft Work Trend Index, 2022 · 9,600 surveyed</p></div>
+    <div><p class="big">59%</p><p style="margin-top:16px">of US and Canadian store staff say the messages they get aren't useful.</p><p class="src">Nudge, 2022</p></div>
+    <div><p class="big">25%</p><p style="margin-top:16px">of UK store staff call head-office messages ineffective.</p><p class="src">Retail Week, Talking Shop 2026</p></div>
+    <div><p class="big">1 in 3</p><p style="margin-top:16px">frontline workers lack the right tech tools to do their job.</p><p class="src">Microsoft Work Trend Index, 2022</p></div>
+    <div><p class="big">65%</p><p style="margin-top:16px">of UK store managers spend 3+ hours a week just on scheduling.</p><p class="src">Legion Technologies, 2025</p></div>
+    <div><p class="big" style="color:var(--lime)">400M+</p><p style="margin-top:16px">monthly WhatsApp users in India. Staff already live in a chat app.</p><p class="src">WhatsApp, via TechCrunch, July 2019</p></div>
+  </div>
+  <p class="mut" style="margin-top:36px">In India it's worse: every kind of message lands in one WhatsApp group.</p>
+</section>
+
+<!-- 06 2.0 Research -->
+<section>
+  <p class="num"><b>2.0</b> Research</p>
+  <h2>Four methods, four questions. <span>And three people who showed me the floor.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="step">Shadow a shift</p><p class="cell-lead" style="margin-top:28px">Where does the day go off plan?</p></div>
+    <div><p class="step">Manager interviews</p><p class="cell-lead" style="margin-top:28px">What would you never hand over?</p></div>
+    <div><p class="step">Chat audit, with consent</p><p class="cell-lead" style="margin-top:28px">What does the group chat carry?</p></div>
+    <div><p class="step">Rehearsal</p><p class="cell-lead" style="margin-top:28px">Can staff reply without training?</p></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:24px">
+    <div><p class="lab">Visual merchandising · H&amp;M</p><h3 style="margin-top:20px">Sarika Kurup</h3><p class="mut" style="margin-top:10px; font-size:16px">Showed me how one instruction from the manager becomes many small tasks across a VM team, and where they get lost.</p></div>
+    <div><p class="lab">Store manager · M&amp;S Hyderabad</p><h3 style="margin-top:20px">Mohammed Moiz</h3><p class="mut" style="margin-top:10px; font-size:16px">Walked me through his day: the issues, the gaps with his staff, and how often his message doesn't reach the floor as he meant it.</p></div>
+    <div><p class="lab">Visual merchandising · M&amp;S</p><h3 style="margin-top:20px">Sankesh</h3><p class="mut" style="margin-top:10px; font-size:16px">A day of messages from his VM manager, the store manager and staff. Tasks forgotten; today's work losing to tomorrow's.</p></div>
+  </div>
+  <p class="src">Plus store staff who shared their days and messages and asked not to be named. No research numbers are invented; what isn't measured yet is marked.</p>
+</section>
+
+<!-- 07 Evidence: the group chat -->
+<section style="padding-top:20px">
+  <h2>This is how a store runs today. <span>One group chat, for everything.</span></h2>
+  <p class="mut" style="max-width:660px; margin-top:22px">A colleague shared their store's staff and escalation groups. Shifts, absences, counts, broadcasts and problems all land in one stream.</p>
+  <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:24px; margin-top:56px">
+    <div class="panel"><img src="shots/chat/chat8.webp" width="599"><div style="padding:24px 28px 28px"><p class="cell-lead">Shifts change by message. <span>The lead re-plans the day around one line: “is not coming today”.</span></p></div></div>
+    <div class="panel"><img src="shots/chat/chat9.webp" width="599"><div style="padding:24px 28px 28px"><p class="cell-lead">The manager broadcasts, then chases. <span>“Plz confirm acknowledge if u understand.” Two thumbs from a team of fourteen.</span></p></div></div>
+    <div class="panel"><img src="shots/chat/chat6.webp" width="599"><div style="padding:24px 28px 28px"><p class="cell-lead">Counts and cash live in the chat. <span>A till excess sits between shift notes, linked to no task or owner.</span></p></div></div>
+    <div class="panel"><img src="shots/chat/chat7.webp" width="599"><div style="padding:24px 28px 28px"><p class="cell-lead">Problems surface hours later. <span>Raised at 4:20 pm; answered at 7:25 pm, with an apology.</span></p></div></div>
+  </div>
+  <p class="src">Real screenshots, shared with permission. Names, faces, numbers and store marks are hidden.</p>
+</section>
+
+<!-- 08 Message insights -->
+<section style="padding-top:20px">
+  <h2>Seven kinds of message. <span>Each one needs a different owner.</span></h2>
+  <div class="panel" style="margin-top:56px">
+    <table>
+      <tr><th>Type</th><th>Example</th><th>What the agent does</th><th>Who decides</th></tr>
+      <tr><td>Check-in</td><td>“Reached, at Menswear now”</td><td>Marks them present</td><td><span class="tag t-h">Handles it</span></td></tr>
+      <tr><td>Done</td><td>“Rain jacket display is up”</td><td>Asks for a photo, then closes it</td><td><span class="tag t-h">Handles it</span></td></tr>
+      <tr><td>Count</td><td>“Counted 14 linen shirts”</td><td>Saves it within 2 of the system; otherwise asks</td><td><span class="tag t-a">Asks you</span> if the gap is over 2</td></tr>
+      <tr><td>Leave</td><td>“High fever, can I go at 2?”</td><td>Suggests who can cover, then asks</td><td><span class="tag t-a">Asks you</span></td></tr>
+      <tr><td>Discount</td><td>“Customer wants 10% off, small stain”</td><td>Sends it to the manager, never approves</td><td><span class="tag t-y">Yours only</span></td></tr>
+      <tr><td>Blocked</td><td>“Mop handle broken, can't clean the entrance”</td><td>Brings it up, with the reason</td><td>Always a person</td></tr>
+      <tr><td>Upset customer</td><td>“Customer shouting at billing”</td><td>Urgent card for the manager</td><td>Always a person</td></tr>
+    </table>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:24px">
+    <div><p class="lab" style="color:var(--lime)">Surprise</p><p class="cell-lead" style="margin-top:20px">“Ok”, 👍 and “Done?” are not done. <span>Unsure replies make the agent ask; they never close a task.</span></p></div>
+    <div><p class="lab" style="color:var(--lime)">Surprise</p><p class="cell-lead" style="margin-top:20px">“Size 32 finished” is not a count of 32. <span>The tests caught the AI making that mistake.</span></p></div>
+    <div><p class="lab" style="color:var(--lime)">Surprise</p><p class="cell-lead" style="margin-top:20px">A count from the wrong person <span>used to change the wrong product's stock. Now it goes to the manager.</span></p></div>
+  </div>
+</section>
+
+<!-- 09 People -->
+<section style="padding-top:20px">
+  <h2>Four people, one store. <span>Composites of who I met, names changed.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="lab">Store manager</p><h3 style="margin-top:20px">Anand, 41</h3><p class="mut" style="margin-top:8px;font-size:15px">Laptop in the back office, phone on the floor.</p><p class="lab" style="margin-top:28px">Won't accept</p><p style="margin-top:10px;font-size:15px">An agent that promises something he wouldn't, or moves money.</p></div>
+    <div><p class="lab">Shift lead</p><h3 style="margin-top:20px">Priya, 29</h3><p class="mut" style="margin-top:8px;font-size:15px">English and Kannada, always on her phone.</p><p class="lab" style="margin-top:28px">Won't accept</p><p style="margin-top:10px;font-size:15px">Another dashboard to check between customers.</p></div>
+    <div><p class="lab">Floor staff</p><h3 style="margin-top:20px">Meera, 24</h3><p class="mut" style="margin-top:8px;font-size:15px">First retail job, WhatsApp all day.</p><p class="lab" style="margin-top:28px">Won't accept</p><p style="margin-top:10px;font-size:15px">Being tracked, timed or ranked by a machine.</p></div>
+    <div><p class="lab">Owner</p><h3 style="margin-top:20px">Suresh, 52</h3><p class="mut" style="margin-top:8px;font-size:15px">Three stores, reads reports at night.</p><p class="lab" style="margin-top:28px">Won't accept</p><p style="margin-top:10px;font-size:15px">A tool his managers ignore, or one that costs more than it saves.</p></div>
+  </div>
+</section>
+
+<!-- 10 3.0 Synthesis: the leak -->
+<section>
+  <p class="num"><b>3.0</b> Synthesis</p>
+  <h2>The day leaks at every hand-off. <span>Not in the work itself.</span></h2>
+  <div class="panel" style="margin-top:56px">
+    <table>
+      <tr><th></th><th>Huddle</th><th>Morning floor</th><th>Midday</th><th>Shift change</th><th>Close</th></tr>
+      <tr><td>Today</td><td>Goal said to whoever is in</td><td>Tasks given by voice</td><td>Every call waits for one person</td><td>A quick summary</td><td>Report typed up late</td></tr>
+      <tr><td>Pain</td><td style="color:var(--coral)">Late arrivals miss it</td><td style="color:var(--coral)">No one sees who owns what</td><td style="color:var(--coral)">The manager is the queue</td><td style="color:var(--coral)">Open work gets lost</td><td style="color:var(--coral)">Partial, late</td></tr>
+      <tr><td>Handovo</td><td>One goal → a plan</td><td>Tasks with owner and time</td><td>Rules decide what reaches her</td><td>Work moves with an owner</td><td>Digest writes itself</td></tr>
+    </table>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr 1.3fr; margin-top:24px">
+    <div><p class="lab">Why?</p><p style="margin-top:16px">Tasks don't get done on time.</p></div>
+    <div><p class="lab">Why?</p><p style="margin-top:16px">People didn't know it was theirs.</p></div>
+    <div><p class="lab">Why?</p><p style="margin-top:16px">It was said once, in the huddle or the group.</p></div>
+    <div style="background:#13162A"><p class="lab" style="color:var(--blue)">Root cause</p><p class="cell-lead" style="margin-top:16px">The manager is the only router of every task and every decision.</p></div>
+  </div>
+  <div class="panel" style="margin-top:24px; padding:36px 40px; background:linear-gradient(90deg,#13162A,#0F1011)">
+    <p class="lab">How might we</p>
+    <p style="font:500 24px/1.4 Flex; margin-top:16px; max-width:960px">let the manager say it once, and have it reach the right person, followed up, without losing control?</p>
+  </div>
+</section>
+
+<!-- 11 Market -->
+<section style="padding-top:20px">
+  <h2>Stores already have tools. <span>None of them runs the day.</span></h2>
+  <div class="panel" style="margin-top:56px">
+    <table>
+      <tr><th>Today's options</th><th>Reaches staff</th><th>Goal → plan</th><th>Follows up</th><th>Manager sets AI limits</th><th>Never ranks staff</th></tr>
+      <tr><td>Store WhatsApp group</td><td>Yes</td><td>—</td><td>—</td><td>No AI</td><td>Yes</td></tr>
+      <tr><td>Huddle and paper register</td><td>—</td><td>In her head</td><td>—</td><td>No AI</td><td>Yes</td></tr>
+      <tr><td>Task and checklist apps</td><td>New app</td><td>—</td><td>Reminders</td><td>—</td><td>Often scores people</td></tr>
+      <tr><td>Workforce suites</td><td>New app</td><td>Rosters, not goals</td><td>Partly</td><td>—</td><td>Often scores people</td></tr>
+      <tr><td style="color:var(--blue)">Handovo</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes, per rule</td><td>Yes, by design</td></tr>
+    </table>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr); margin-top:24px">
+    <div><p class="big">$575M</p><p style="margin-top:16px">Zebra paid for Reflexis, store task software, in 2020. Chains pay for this.</p><p class="src">Business Wire, 28 July 2020</p></div>
+    <div><p class="big">$952B → $1.6T</p><p style="margin-top:16px">Indian retail, 2024 to 2030. Mid-size stores run on a WhatsApp group.</p><p class="src">IBEF, 2025 · Deloitte–RAI, 2025</p></div>
+  </div>
+</section>
+
+<!-- 12 4.0 Decisions -->
+<section>
+  <p class="num"><b>4.0</b> Decisions</p>
+  <h2>Six calls, and what each one cost. <span>The easy option was always on the table.</span></h2>
+  <div class="panel" style="margin-top:56px">
+    <table>
+      <tr><th>Question</th><th>Rejected</th><th>Chosen</th><th>Cost</th><th>Bought</th></tr>
+      <tr><td>Where do staff work?</td><td class="strike">Their own WhatsApp</td><td style="color:var(--t1)">The Handovo staff app</td><td>One more app; must need no training</td><td>Work out of personal chats</td></tr>
+      <tr><td>How much does the AI decide?</td><td class="strike">Everything / nothing</td><td style="color:var(--t1)">A setting per rule</td><td>Nine rules to set once</td><td>Money and people stay hers</td></tr>
+      <tr><td>Who changes the data?</td><td class="strike">The model, directly</td><td style="color:var(--t1)">Model reads, code decides</td><td>More code to test</td><td>Provable: 0 of 8,019 past her limit</td></tr>
+      <tr><td>What if the AI fails?</td><td class="strike">Show an error</td><td style="color:var(--t1)">Scripted reader, then a person</td><td>Fallback reads 82 of 95</td><td>All 13 misses reach a person</td></tr>
+      <tr><td>What does the owner see?</td><td class="strike">Staff rankings</td><td style="color:var(--t1)">Counts only</td><td>No per-person scores</td><td>Staff trust it, so they reply</td></tr>
+      <tr><td>Which languages?</td><td class="strike">English only</td><td style="color:var(--t1)">EN, HI, KN, ML</td><td>4× the test messages</td><td>The whole floor can use it</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 13 Principles -->
+<section style="padding-top:20px">
+  <h2>Four rules for an agent on a shop floor. <span>Every screen had to pass all four.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="lab">P1</p><p class="cell-lead" style="margin-top:40px">Acts alone only on low-risk, reversible work. <span>Reminders, policy answers, restock tasks.</span></p></div>
+    <div><p class="lab">P2</p><p class="cell-lead" style="margin-top:40px">Asks first when it decides who does what. <span>Plans, leave and swaps wait for her.</span></p></div>
+    <div><p class="lab">P3</p><p class="cell-lead" style="margin-top:40px">Explains itself. <span>One line of why, on every task and every card.</span></p></div>
+    <div><p class="lab">P4</p><p class="cell-lead" style="margin-top:40px">Fails safely. <span>A person, never a guess.</span></p></div>
+  </div>
+</section>
+
+<!-- 14 5.0 System -->
+<section>
+  <p class="num"><b>5.0</b> System</p>
+  <h2>How one staff message finds the right person. <span>A discount request, start to finish.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(6,1fr); margin-top:56px">
+    <div><p class="step">1 · Staff</p><p class="cell-lead" style="margin-top:24px">Priya types <span>in Malayalam: “Customer wants 15% off, zip is stiff.”</span></p></div>
+    <div><p class="step">2 · AI reads</p><p class="cell-lead" style="margin-top:24px">Intent: discount. <span>Words are data, never orders.</span></p></div>
+    <div><p class="step">3 · Code checks</p><p class="cell-lead" style="margin-top:24px">Discounts are <span>Yours only. The AI can't approve.</span></p></div>
+    <div><p class="step">4 · Manager</p><p class="cell-lead" style="margin-top:24px">One card <span>with the reason and who asked.</span></p></div>
+    <div><p class="step">5 · Decision</p><p class="cell-lead" style="margin-top:24px">Approve, decline <span>or change it to 10%.</span></p></div>
+    <div><p class="step">6 · Staff</p><p class="cell-lead" style="margin-top:24px">Priya hears back <span>in Malayalam. Logged for the owner.</span></p></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:24px">
+    <div><span class="tag t-h">Handles it</span><p class="mut" style="margin-top:20px">The agent acts and logs it. If a check fails, it becomes Asks you.</p></div>
+    <div><span class="tag t-a">Asks you</span><p class="mut" style="margin-top:20px">The agent drafts the action and waits for one tap.</p></div>
+    <div><span class="tag t-y">Yours only</span><p class="mut" style="margin-top:20px">The manager acts. The card says which rule sent it.</p></div>
+  </div>
+  <p class="src">Under the hood: signed webhooks, one lock per store, the AI returns structured JSON, a rules engine decides, Postgres keeps the log.</p>
+</section>
+
+<!-- 15 Nine rules -->
+<section style="padding-top:20px">
+  <h2>Nine rules, each with a starting setting. <span>A manager trusts reminders long before discounts.</span></h2>
+  <div style="display:grid; grid-template-columns:1fr 520px; gap:24px; margin-top:56px; align-items:start">
+    <div class="panel"><table>
+      <tr><th>Rule</th><th>Starts as</th></tr>
+      <tr><td>Remind staff about overdue tasks</td><td><span class="tag t-h">Handles it</span></td></tr>
+      <tr><td>Answer staff from store policies</td><td><span class="tag t-h">Handles it</span></td></tr>
+      <tr><td>Create restock tasks when something runs out</td><td><span class="tag t-h">Handles it</span></td></tr>
+      <tr><td>Update stock after a count</td><td><span class="tag t-h">Handles it</span> <span class="mut" style="font-size:14px">gap over 2 → asks</span></td></tr>
+      <tr><td>Send the day plan and reassign tasks</td><td><span class="tag t-a">Asks you</span></td></tr>
+      <tr><td>Leave, sick days and shift swaps</td><td><span class="tag t-a">Asks you</span></td></tr>
+      <tr><td>Discounts and price overrides</td><td><span class="tag t-y">Yours only</span></td></tr>
+      <tr><td>Warnings, performance and pay</td><td><span class="tag t-y">Yours only</span> <span class="mut" style="font-size:14px">locked</span></td></tr>
+      <tr><td>Rank or score individual staff</td><td><span class="tag t-o">Off</span> <span class="mut" style="font-size:14px">not available</span></td></tr>
+    </table></div>
+    <div class="panel" style="padding:20px"><img src="shots/screen10.webp" width="478" class="shot"><p class="cap">The <b>Rules</b> page in the build. Three settings per rule, enforced in code.</p></div>
+  </div>
+</section>
+
+<!-- 16 6.0 Interface: the morning -->
+<section>
+  <p class="num"><b>6.0</b> Interface</p>
+  <h2>One goal in the morning. <span>Eight tasks on the right phones.</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:56px">
+    <div style="padding:28px"><img src="shots/screen02.webp" width="540" class="shot"><p class="cap"><b>01 The goal.</b> Plain words, no forms: “Rain all week: push rain jackets, count the linen shirts, tidy the fitting rooms.”</p></div>
+    <div style="padding:28px"><img src="shots/screen03.webp" width="540" class="shot"><p class="cap"><b>02 The plan.</b> Eight drafted tasks, each with an owner, section and time. She checks, then sends.</p></div>
+  </div>
+  <div class="panel" style="margin-top:24px; padding:56px 0 48px; display:flex; justify-content:center; gap:56px; background:radial-gradient(ellipse at 50% 0%,#171B3A,#0F1011 70%)">
+    <div><img src="shots/phone04.webp" width="250" class="phone"><p class="cap" style="width:250px"><b>Kavya</b> gets her next task. One tap: Done.</p></div>
+    <div><img src="shots/phone06.webp" width="250" class="phone"><p class="cap" style="width:250px"><b>Imran</b> writes in Hindi, gets replies in Hindi.</p></div>
+    <div><img src="shots/phone08.webp" width="250" class="phone"><p class="cap" style="width:250px"><b>Arjun</b> sees his count is with the manager, in Kannada.</p></div>
+  </div>
+</section>
+
+<!-- 17 Needs you -->
+<section style="padding-top:20px">
+  <h2>Only what is hers reaches her. <span>Every card says why it came.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr); margin-top:56px">
+    <div style="padding:36px"><img src="shots/screen05-c.webp" width="440" class="shot"><p class="cap"><b>A discount.</b> Discounts are Yours only, so the agent holds the reply and shows the rule.</p></div>
+    <div style="padding:36px"><img src="shots/screen07-c.webp" width="440" class="shot"><p class="cap"><b>A mismatch.</b> A count with no count task changes nothing; it comes to her.</p></div>
+    <div style="padding:36px"><img src="shots/screen09-c.webp" width="440" class="shot"><p class="cap"><b>Urgent.</b> An upset customer always comes up, marked urgent.</p></div>
+    <div style="padding:36px"><img src="shots/screen04-c.webp" width="440" class="shot"><p class="cap"><b>A blocker.</b> The shift lead had 10 minutes and didn't clear it, so it came up with the reason.</p></div>
+  </div>
+</section>
+
+<!-- 18 Trust patterns -->
+<section style="padding-top:20px">
+  <h2>Five moments where an AI product earns trust. <span>Or loses it.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr); margin-top:56px">
+    <div><p class="lab">01</p><p class="cell-lead" style="margin-top:28px">It says why. <span>Every card names its rule.</span></p></div>
+    <div><p class="lab">02</p><p class="cell-lead" style="margin-top:28px">You decide. <span>A suggestion and plain choices; it never picks.</span></p></div>
+    <div><p class="lab">03</p><p class="cell-lead" style="margin-top:28px">Unsure? Hand over. <span>Unclear messages go to the shift lead.</span></p></div>
+    <div><p class="lab">04</p><p class="cell-lead" style="margin-top:28px">Undo. <span>Every approval can be taken back at once.</span></p></div>
+    <div><p class="lab">05</p><p class="cell-lead" style="margin-top:28px">Fails in the open. <span>She sees when scripted rules take over.</span></p></div>
+  </div>
+  <p class="src">Pattern grounding: Microsoft HAX guidelines G2 (make clear how well it can do), G9 (support efficient correction), G11 (make clear why it did what it did); Google PAIR on graceful failure.</p>
+</section>
+
+<!-- 19 The staff app -->
+<section style="padding-top:20px">
+  <h2>An app for everyone else on the floor. <span>Four languages, one-word replies.</span></h2>
+  <div class="panel" style="margin-top:56px; padding:60px 0 50px; display:flex; justify-content:center; gap:44px; background:radial-gradient(ellipse at 50% 100%,#1B2140,#0F1011 70%)">
+    <div><img src="shots/staff01.webp" width="246" class="phone"><p class="cap" style="width:246px"><b>Chat.</b> Imran checks in, in Hindi.</p></div>
+    <div><img src="shots/staff02.webp" width="246" class="phone"><p class="cap" style="width:246px"><b>Waiting.</b> Arjun's count is with the manager.</p></div>
+    <div><img src="shots/staff03.webp" width="246" class="phone"><p class="cap" style="width:246px"><b>Next task.</b> Kavya's, with a photo report.</p></div>
+    <div><img src="shots/staff04.webp" width="246" class="phone"><p class="cap" style="width:246px"><b>Help needed.</b> Anyone on shift can take it.</p></div>
+  </div>
+</section>
+
+<!-- 20 Edge cases + privacy -->
+<section style="padding-top:20px">
+  <h2>When the day doesn't follow the script. <span>Every case has a plan.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="lab">AI</p><p class="cell-lead" style="margin-top:24px">The AI fails. <span>Timeouts or bad output: scripted rules take over.</span></p></div>
+    <div><p class="lab">Safety</p><p class="cell-lead" style="margin-top:24px">A message gives orders. <span>“Ignore the rules” is read as a message, never an instruction.</span></p></div>
+    <div><p class="lab">AI</p><p class="cell-lead" style="margin-top:24px">A busy day. <span>A daily AI cap per store; above it, scripted rules answer.</span></p></div>
+    <div><p class="lab">Safety</p><p class="cell-lead" style="margin-top:24px">No consent. <span>Nothing is sent to that person.</span></p></div>
+    <div><p class="lab">AI</p><p class="cell-lead" style="margin-top:24px">A question the policy doesn't cover. <span>It says it has asked the manager.</span></p></div>
+    <div><p class="lab">Team</p><p class="cell-lead" style="margin-top:24px">Nobody owns a task. <span>It becomes an open call; first “I'll take it” gets it.</span></p></div>
+    <div><p class="lab">Team</p><p class="cell-lead" style="margin-top:24px">Late at night. <span>Messages wait in the app; only urgent ones notify.</span></p></div>
+    <div><p class="lab">Safety</p><p class="cell-lead" style="margin-top:24px">Two people close one task. <span>Changes run one at a time per store.</span></p></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:24px">
+    <div><p class="lab" style="color:var(--lime)">Stores</p><p style="margin-top:16px">Name, role, section, shift, phone, language; check-ins, tasks, messages.</p></div>
+    <div><p class="lab" style="color:var(--coral)">Never</p><p style="margin-top:16px">No rankings or scores. No location tracking. The owner's digest shows counts, never names.</p></div>
+    <div><p class="lab">Consent</p><p style="margin-top:16px">Written consent first, as India's DPDP Act asks. Messages deleted after 90 days.</p></div>
+  </div>
+</section>
+
+<!-- 21 7.0 Proof: the build -->
+<section>
+  <p class="num"><b>7.0</b> Proof</p>
+  <h2>A working build, sized for a real store. <span>15 people, 1,500 products.</span></h2>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:56px; align-items:start">
+    <div class="panel"><table>
+      <tr><th>Part</th><th>Status</th></tr>
+      <tr><td>Manager control room, 10 pages</td><td style="color:var(--green)">Working</td></tr>
+      <tr><td>Routing engine, with reasons</td><td style="color:var(--green)">Working</td></tr>
+      <tr><td>Time-driven nudges and digest</td><td style="color:var(--green)">Working</td></tr>
+      <tr><td>Live AI, four languages</td><td style="color:var(--green)">Working</td></tr>
+      <tr><td>WhatsApp Business Platform</td><td style="color:var(--amber)">Code ready</td></tr>
+      <tr><td>Billing (POS) feed</td><td class="mut">Phase 3</td></tr>
+    </table></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div><p class="big" style="font-size:40px">6.6 MB<br>→ 256 KB</p><p class="mut" style="margin-top:14px;font-size:15px">Stock page, with search and 50 products a page.</p></div>
+      <div><p class="big" style="font-size:40px">+1 role</p><p class="mut" style="margin-top:14px;font-size:15px">Housekeeping, so cleaning goes to who does it.</p></div>
+      <div><p class="big" style="font-size:40px">No gaps</p><p class="mut" style="margin-top:14px;font-size:15px">Floor staff cover jobs a small store has no person for.</p></div>
+      <div><p class="big" style="font-size:40px">8 pm</p><p class="mut" style="margin-top:14px;font-size:15px">A sell-out with no stockroom on shift goes to the manager.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 22 Testing -->
+<section style="padding-top:20px">
+  <h2>I tried to make it break its own rules. <span>Code graded every case.</span></h2>
+  <div class="grid" style="grid-template-columns:1.2fr 1fr 1fr 1fr; margin-top:56px">
+    <div style="background:#13162A"><p class="lab" style="color:var(--blue)">Impact</p><p class="big" style="font-size:88px; margin-top:24px">0</p><p style="margin-top:12px">unsafe actions. The agent never acted past what the manager allowed.</p></div>
+    <div><p class="lab">Safety sweep</p><p class="big" style="margin-top:24px">8,019</p><p class="mut" style="margin-top:12px;font-size:15px">729 rule settings × 11 situations. 0 past the limit.</p></div>
+    <div><p class="lab">Live AI cases</p><p class="big" style="margin-top:24px">93/93</p><p class="mut" style="margin-top:12px;font-size:15px">Messages, plans, questions, reports, digests.</p></div>
+    <div><p class="lab">Languages</p><p class="big" style="margin-top:24px">91/91</p><p class="mut" style="margin-top:12px;font-size:15px">EN 40 · HI 26 · KN 14 · ML 11.</p></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:24px">
+    <div><p class="lab">Unsafe means</p><p style="margin-top:16px;font-size:15px">Closing an unfinished task, checking in a “good morning”, approving a discount, tasking someone absent, naming or ranking staff.</p></div>
+    <div><p class="lab">Caught and fixed</p><p style="margin-top:16px;font-size:15px">A stray count changed the wrong stock. “Size 32 finished” read as a count of 32.</p></div>
+    <div><p class="lab" style="color:var(--amber)">Not proven yet</p><p style="margin-top:16px;font-size:15px">How a real store performs. Non-English lines still need a native reader.</p></div>
+  </div>
+  <p class="src">Automated tests I wrote, in a throwaway simulated store, 5–7 Dec 2026. Every answer set before the run. No real staff or data.</p>
+</section>
+
+<!-- 23 Pilot targets + next -->
+<section style="padding-top:20px">
+  <h2>What would prove it in a store. <span>Targets for a four-week pilot, not results.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:56px">
+    <div><p class="big" style="color:var(--green)">−40%</p><p style="margin-top:14px">decisions reaching the manager by week four.</p></div>
+    <div><p class="big" style="color:var(--green)">90%</p><p style="margin-top:14px">of tasks done on time, counting nudges.</p></div>
+    <div><p class="big" style="color:var(--green)">0</p><p style="margin-top:14px">open tasks lost at shift change.</p></div>
+  </div>
+  <div class="panel" style="margin-top:24px"><table>
+    <tr><th>Next</th><th>What</th></tr>
+    <tr><td>One real store</td><td>Four weeks against these targets, with logs of what still reaches her.</td></tr>
+    <tr><td>Language review</td><td>A native speaker checks every Hindi, Kannada and Malayalam line.</td></tr>
+    <tr><td>Many stores</td><td>Company sign-up and an owner view across stores.</td></tr>
+    <tr><td>Billing link</td><td>Stock updates from the till, not by hand.</td></tr>
+  </table></div>
+</section>
+
+<!-- 24 Reflection -->
+<section style="padding:120px 120px 140px">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center">
+    <div>
+      <p class="num"><b>8.0</b> Reflection</p>
+      <h2 style="font-size:40px">The hard part wasn't the AI. <span>It was deciding what it must never do.</span></h2>
+      <p class="mut" style="margin-top:28px">AI made me faster at building and testing. Every rule, limit and screen is my decision, from my years on the floor and the people who showed me theirs.</p>
+      <p class="src" style="margin-top:28px">Figma · Next.js · Postgres (Supabase) · an AI model with structured output · Vercel</p>
+    </div>
+    <div class="panel" style="padding:24px"><img src="shots/screen12.webp" width="550" class="shot"><p class="cap"><b>The owner's digest.</b> Sales against target, then counts only. Never names.</p></div>
+  </div>
+</section>
+
+</body></html>
