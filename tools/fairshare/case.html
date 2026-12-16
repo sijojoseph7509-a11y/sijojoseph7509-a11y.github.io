@@ -1,0 +1,332 @@
+<!doctype html>
+<!-- Fairshare case study, designed at 1440 px, in a Linear-like system (near-black, hairline panels, two-tone headlines,
+     numbered sections). Type: Google Sans Flex + Google Sans Code (not Linear's Inter).
+     Sources: Figma uC4AxtN0feZvotO6AB7h3I, FigJam V1308dBWwtdLc06BaPrdtl, ~/.claude/notes/fairshare-*.md.
+     Survey = real Google Form, 9 responses. Sketches = Sijo's own. Untested items are labelled; metrics are targets. -->
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Flex; src: url(../../fonts/gsflex-400-700.woff2) format("woff2"); font-weight: 400 700; }
+@font-face { font-family: Code; src: url(../../fonts/gscode-400.woff2) format("woff2"); font-weight: 400; }
+:root { --bg:#08090A; --p1:#0F1011; --p2:#141516; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --t1:#F7F8F8; --t2:#8A8F98; --t3:#62666D; --amber:#FFC46B; --green:#7FD98A; --coral:#FF8A70; --lav:#B8A3FF; }
+* { box-sizing:border-box; margin:0; }
+html, body { background:var(--bg); }
+body { width:1440px; font:400 17px/1.55 Flex, sans-serif; color:var(--t1); -webkit-font-smoothing:antialiased; }
+section { position:relative; padding:120px 120px; background:var(--bg); overflow:hidden; }
+.lab { font:400 13px/1 Code; letter-spacing:.06em; text-transform:uppercase; color:var(--t2); }
+.num { font:400 13px/1 Code; color:var(--t2); display:flex; gap:12px; align-items:center; margin-bottom:28px; }
+.num b { color:var(--t1); font-weight:400; }
+.num::after { content:""; flex:1; height:1px; background:var(--line); }
+h1 { font:600 72px/1.02 Flex; letter-spacing:-.025em; }
+h2 { font:600 44px/1.1 Flex; letter-spacing:-.02em; max-width:900px; }
+h2 span, h1 span { color:var(--t2); }
+h3 { font:600 19px/1.3 Flex; letter-spacing:-.01em; }
+.mut { color:var(--t2); }
+.panel { background:var(--p1); border:1px solid var(--line); border-radius:16px; overflow:hidden; position:relative; }
+.grid { display:grid; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--line); gap:1px; }
+.grid > div { background:var(--p1); padding:30px 30px 32px; }
+.cell-lead { font:600 17px/1.5 Flex; color:var(--t1); }
+.cell-lead span { font-weight:400; color:var(--t2); }
+.big { font:600 56px/1 Flex; letter-spacing:-.03em; }
+.phone { border-radius:38px; box-shadow:0 0 0 1px rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.6); display:block; }
+.phone.a { border-radius:26px; }
+.cap { font-size:14px; color:var(--t2); margin-top:14px; line-height:1.45; }
+.cap b { color:var(--t1); font-weight:500; }
+.glow { position:absolute; border-radius:50%; filter:blur(110px); pointer-events:none; }
+.dots { display:grid; grid-template-columns:repeat(9,10px); gap:6px; margin:18px 0 16px; }
+.dots i { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.12); }
+.dots i.on { background:var(--c); }
+.pill { display:inline-block; font:400 12px/1 Code; letter-spacing:.04em; padding:6px 9px; border-radius:6px; border:1px solid var(--line2); }
+.strike { text-decoration:line-through; text-decoration-color:var(--coral); text-decoration-thickness:2px; color:var(--t2); }
+table { width:100%; border-collapse:collapse; font-size:16px; }
+th { font:400 12px/1 Code; letter-spacing:.06em; text-transform:uppercase; color:var(--t2); text-align:left; padding:18px 24px; border-bottom:1px solid var(--line); }
+td { padding:18px 24px; border-bottom:1px solid var(--line); color:var(--t2); }
+td:first-child { color:var(--t1); font-weight:500; }
+tr:last-child td { border-bottom:0; }
+img { display:block; }
+.sw { height:72px; border-radius:10px; margin-bottom:14px; border:1px solid var(--line); }
+</style></head><body>
+
+<!-- 01 Hero -->
+<section style="padding:100px 120px 0">
+  <div style="display:flex; justify-content:space-between"><p class="lab">Fairshare · Case study</p><p class="lab">Self-initiated · 2026</p></div>
+  <h1 style="margin-top:110px; max-width:980px">A calm way for flatmates to settle money and chores. <span>Designed so nobody has to ask.</span></h1>
+  <div class="panel" style="margin-top:70px; height:640px; border-bottom:0; border-radius:16px 16px 0 0; background:linear-gradient(180deg,#121316,#0B0C0E)">
+    <div class="glow" style="width:620px;height:420px;background:#FF8C40;opacity:.22;left:120px;top:220px"></div>
+    <div class="glow" style="width:620px;height:420px;background:#8C66FF;opacity:.22;left:480px;top:120px"></div>
+    <div class="glow" style="width:620px;height:420px;background:#4DCC73;opacity:.18;left:780px;top:260px"></div>
+    <div style="position:absolute; left:0; right:0; top:70px; display:flex; justify-content:center; gap:44px">
+      <img class="phone" src="src/s-home.png" style="width:300px; margin-top:60px">
+      <img class="phone" src="src/s-didit.png" style="width:300px">
+      <img class="phone" src="src/s-settled.png" style="width:300px; margin-top:60px">
+    </div>
+  </div>
+</section>
+
+<!-- 02 Overview -->
+<section style="padding:0 120px 120px">
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); border-radius:0 0 16px 16px">
+    <div><p class="lab">Role</p><p style="margin-top:14px">Solo. Research, product, UX, UI, prototype.</p></div>
+    <div><p class="lab">Platform</p><p style="margin-top:14px">iOS and Android, India, UPI.</p></div>
+    <div><p class="lab">Research</p><p style="margin-top:14px">Survey of 9 people in shared flats.</p></div>
+    <div><p class="lab">Output</p><p style="margin-top:14px">52 screens, a design system, a clickable prototype.</p></div>
+  </div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:80px; margin-top:110px">
+    <h2>Fairshare must never start a fight. <span>That one rule decided every screen.</span></h2>
+    <p class="mut" style="font-size:19px; padding-top:8px">Bills and chores go in. At month-end each person sees one net amount, pays by UPI, and the person paid confirms it. Nobody chases anybody. Next month’s chores rebalance on their own.</p>
+  </div>
+</section>
+
+<!-- 03 1.0 Problem -->
+<section>
+  <p class="num"><b>1.0</b> Problem</p>
+  <h2>Money is visible. <span>Effort is not, and nobody wants to be the one who asks.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:56px">
+    <div><p class="lab">01</p><p class="cell-lead" style="margin-top:40px">It started in my flat. <span>One flatmate always paid the bills first and never asked for it back.</span></p></div>
+    <div><p class="lab">02</p><p class="cell-lead" style="margin-top:40px">Chores lived in heads. <span>Who cleaned what was a feeling, not a record.</span></p></div>
+    <div><p class="lab">03</p><p class="cell-lead" style="margin-top:40px">Silence became tension. <span>Nobody said anything. The flat just got quieter.</span></p></div>
+  </div>
+</section>
+
+<!-- 04 2.0 Research method -->
+<section>
+  <p class="num"><b>2.0</b> Research</p>
+  <div style="display:grid; grid-template-columns:420px 1fr; gap:60px">
+    <div>
+      <h2 style="font-size:40px">Was it just us? <span>I asked nine people who live it.</span></h2>
+      <div style="margin-top:44px; display:grid; gap:26px">
+        <p class="cell-lead">Who. <span>NID peers who share a flat now. People I could reach in a week.</span></p>
+        <p class="cell-lead">How. <span>A 2-minute Google Form, so people finish it honestly.</span></p>
+        <p class="cell-lead">Why a survey. <span>Money feels awkward to talk about face to face. A form gets the true answer.</span></p>
+        <p class="cell-lead">Limit. <span>Nine, self-reported. A signal, not proof.</span></p>
+      </div>
+    </div>
+    <div class="panel" style="padding:24px"><img src="src/survey-charts.png" style="width:100%; border-radius:8px"><p class="cap" style="padding:0 4px">The Google Forms summary, unedited. 11 questions, 9 responses.</p></div>
+  </div>
+</section>
+
+<!-- 05 Findings -->
+<section style="padding-top:40px">
+  <h2>What the nine said. <span>Asking is the pain, not the maths.</span></h2>
+  <div class="grid" id="find" style="grid-template-columns:repeat(3,1fr); margin-top:56px"><div><p class="big" style="color:#FFC46B">8<span style="font-size:24px;color:#62666D"> of 9</span></p><div class="dots" style="--c:#FFC46B"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div><p class="cell-lead">Avoid asking for money they’re owed, <span>because it feels awkward.</span></p></div><div><p class="big" style="color:#FF8A70">0<span style="font-size:24px;color:#62666D"> of 9</span></p><div class="dots" style="--c:#FF8A70"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><p class="cell-lead">Would freely share a chore photo. <span>5 said it “feels like being watched”.</span></p></div><div><p class="big" style="color:#7FD98A">7<span style="font-size:24px;color:#62666D"> of 9</span></p><div class="dots" style="--c:#7FD98A"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div><p class="cell-lead">Want chore feedback in private, <span>not in the flat group.</span></p></div><div><p class="big" style="color:#B8A3FF">7<span style="font-size:24px;color:#62666D"> of 9</span></p><div class="dots" style="--c:#B8A3FF"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div><p class="cell-lead">Prefer seeing only their own share, <span>over a public fairness score.</span></p></div><div><p class="big" style="color:#8A8F98">5<span style="font-size:24px;color:#62666D"> of 9</span></p><div class="dots" style="--c:#8A8F98"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><p class="cell-lead">Say money and chores cause tension equally. <span>Nobody said money alone.</span></p></div><div><p class="big" style="color:#8A8F98">2<span style="font-size:24px;color:#62666D"> of 9</span></p><div class="dots" style="--c:#8A8F98"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><p class="cell-lead">Would rather an app reminded them. <span>6 don’t mind who reminds.</span></p></div></div>
+</section>
+
+<!-- 06 3.0 Synthesis -->
+<section>
+  <p class="num"><b>3.0</b> Synthesis</p>
+  <h2>I wrote five guesses before reading any answer. <span>Then I let the answers vote.</span></h2>
+  <div style="display:grid; grid-template-columns:1fr 560px; gap:24px; margin-top:56px">
+    <div class="panel">
+      <table>
+        <tr><th>Guess</th><th>Verdict</th><th>Evidence</th></tr>
+        <tr><td>Asking for money feels petty</td><td><span class="pill" style="color:var(--green)">Backed</span></td><td>8 of 9 avoided asking</td></tr>
+        <tr><td>Proof is fine only if private</td><td><span class="pill" style="color:var(--green)">Backed</span></td><td>0 of 9 share photos freely</td></tr>
+        <tr><td>Chores hurt more than money</td><td><span class="pill" style="color:var(--amber)">Partly</span></td><td>5 of 9 said both equally</td></tr>
+        <tr><td>People want app reminders</td><td><span class="pill" style="color:var(--coral)">Wrong</span></td><td>Only 2 of 9 prefer an app</td></tr>
+        <tr><td>Unfairness makes people move out</td><td><span class="pill">Can’t claim</span></td><td>2 yes, 4 no, 3 unsure</td></tr>
+      </table>
+    </div>
+    <div class="panel" style="padding:20px; background:#EEEAF8"><img src="src/affinity.png" style="width:100%"></div>
+  </div>
+  <div class="panel" style="margin-top:24px; padding:44px 48px; background:linear-gradient(90deg,#15131C,#0F1011)">
+    <p class="lab" style="color:var(--lav)">How might we</p>
+    <p style="font:500 30px/1.3 Flex; letter-spacing:-.015em; margin-top:18px; max-width:1050px">give flatmates one fair, shared view of money and effort, so settling up at month-end feels easy, not awkward?</p>
+  </div>
+</section>
+
+<!-- 07 Users + market -->
+<section style="padding-top:40px">
+  <h2>Three people in every flat. <span>Proto-personas, to be checked in interviews.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:56px">
+    <div><p class="lab">Primary</p><p style="font:600 26px/1.2 Flex; margin:30px 0 10px">Meera</p><p class="mut">Settles up. “Just tell me what’s fair and let me move on.”</p></div>
+    <div><p class="lab">Pays first</p><p style="font:600 26px/1.2 Flex; margin:30px 0 10px">Ananya, 26</p><p class="mut">Pays bills upfront. Hates chasing, so she quietly absorbs the cost.</p></div>
+    <div><p class="lab">Stress test</p><p style="font:600 26px/1.2 Flex; margin:30px 0 10px">Rahul, 24</p><p class="mut">Forgets to pay, skips chores. The design has to work for him without shaming him.</p></div>
+  </div>
+  <div class="panel" style="margin-top:24px">
+    <table>
+      <tr><th>Today’s options</th><th>Money</th><th>Chores</th><th>Private by default</th><th>Designs the month-end ask</th></tr>
+      <tr><td>Splitwise</td><td>Yes</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Tody · OurHome</td><td>—</td><td>Yes</td><td>—</td><td>—</td></tr>
+      <tr><td>Flatastic</td><td>Yes</td><td>Yes</td><td>—</td><td>—</td></tr>
+      <tr><td>The WhatsApp group</td><td>Loosely</td><td>Loosely</td><td>—</td><td>—</td></tr>
+      <tr><td style="color:var(--green)">Fairshare</td><td style="color:var(--t1)">Yes</td><td style="color:var(--t1)">Yes</td><td style="color:var(--t1)">Yes</td><td style="color:var(--t1)">Yes, it’s the product</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 08 4.0 Principles + what I killed -->
+<section>
+  <p class="num"><b>4.0</b> Principles</p>
+  <h2>Four rules, each from a finding. <span>Every screen had to pass all four.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="lab">P1</p><p class="cell-lead" style="margin-top:40px">The app nudges, not the friend. <span>8 of 9 avoid asking.</span></p></div>
+    <div><p class="lab">P2</p><p class="cell-lead" style="margin-top:40px">Status, not scores. <span>7 of 9 want only their own share.</span></p></div>
+    <div><p class="lab">P3</p><p class="cell-lead" style="margin-top:40px">Effort balances, never judges. <span>Weights fix the rotation quietly.</span></p></div>
+    <div><p class="lab">P4</p><p class="cell-lead" style="margin-top:40px">Private first, group last. <span>7 of 9 want private feedback.</span></p></div>
+  </div>
+  <p class="lab" style="margin:90px 0 22px">Explored and killed</p>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr)">
+    <div><p style="font:600 24px/1.3 Flex" class="strike">Public fairness meter</p><p class="mut" style="margin-top:8px">Ranks people and invites blame. Breaks P2.</p></div>
+    <div><p style="font:600 24px/1.3 Flex" class="strike">Chores priced in ₹</p><p class="mut" style="margin-top:8px">Starts “my chore is worth more”. Breaks P3.</p></div>
+    <div><p style="font:600 24px/1.3 Flex" class="strike">Public “Not quite” button</p><p class="mut" style="margin-top:8px">Shames in front of the flat. Breaks P4.</p></div>
+    <div><p style="font:600 24px/1.3 Flex" class="strike">Mandatory chore photos</p><p class="mut" style="margin-top:8px">0 of 9 would share freely. “Feels like being watched.”</p></div>
+  </div>
+</section>
+
+<!-- 09 Decision log -->
+<section style="padding-top:40px">
+  <h2>Each call had an easier option. <span>Here’s why I didn’t take it.</span></h2>
+  <div class="panel" style="margin-top:56px">
+    <table>
+      <tr><th style="width:22%">Decision</th><th style="width:24%">Rejected</th><th style="width:24%">Chosen</th><th>Why</th></tr>
+      <tr><td>Adding a bill</td><td class="strike">Read the bank SMS</td><td style="color:var(--t1)">Bill screenshot, or type it</td><td>iOS blocks SMS, Android restricts it, people distrust it.</td></tr>
+      <tr><td>Confirming a payment</td><td class="strike">Trust UPI’s result</td><td style="color:var(--t1)">The person paid confirms</td><td>UPI doesn’t reliably report back. The payee knows.</td></tr>
+      <tr><td>Chore proof</td><td class="strike">Mandatory photo</td><td style="color:var(--t1)">Optional, auto-deleted</td><td>Required proof feels like surveillance.</td></tr>
+      <tr><td>Leaving while owing</td><td class="strike">Block until paid</td><td style="color:var(--t1)">Leave, balance stays open</td><td>Trapping people makes them uninstall.</td></tr>
+      <tr><td>Before a flatmate joins</td><td class="strike">Bills wait for a split</td><td style="color:var(--t1)">Starts once someone joins</td><td>No orphan bills. Risk to watch: an empty first session.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 10 5.0 Structure -->
+<section>
+  <p class="num"><b>5.0</b> Structure</p>
+  <h2>Paper first. <span>Six pen sketches fixed the order of the settle-up before any pixels.</span></h2>
+  <div class="panel" style="margin-top:56px; background:#F2EFEA; padding:40px 40px 30px">
+    <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:22px; align-items:end">
+      <img src="src/sketch1.png" style="width:100%; mix-blend-mode:multiply"><img src="src/sketch2.png" style="width:100%; mix-blend-mode:multiply"><img src="src/sketch3.png" style="width:100%; mix-blend-mode:multiply">
+      <img src="src/sketch4.png" style="width:100%; mix-blend-mode:multiply"><img src="src/sketch5.png" style="width:100%; mix-blend-mode:multiply"><img src="src/sketch6.png" style="width:100%; mix-blend-mode:multiply">
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:22px; margin-top:16px; font:400 12px/1.3 Code; color:#6B655C; text-transform:uppercase; letter-spacing:.04em"><span>Home</span><span>Private question</span><span>Effort</span><span>Net amount</span><span>After UPI</span><span>Settled</span></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:24px">
+    <div><p class="lab">Information architecture</p><div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:28px">
+      <div class="panel" style="padding:16px; background:var(--p2)"><h3>Home</h3><p class="cap" style="margin-top:6px">What you owe, needs you</p></div>
+      <div class="panel" style="padding:16px; background:var(--p2)"><h3>Bills</h3><p class="cap" style="margin-top:6px">Add, split, ask privately</p></div>
+      <div class="panel" style="padding:16px; background:var(--p2)"><h3>Chores</h3><p class="cap" style="margin-top:6px">Your week, rotation</p></div>
+      <div class="panel" style="padding:16px; background:var(--p2)"><h3>Flat</h3><p class="cap" style="margin-top:6px">People, rules, history</p></div></div>
+      <p class="cap" style="margin-top:18px">Four tabs. No inbox: anything that needs you sits on Home.</p></div>
+    <div><p class="lab">The loop</p><div style="display:grid; gap:14px; margin-top:28px">
+      <p class="cell-lead">Bills. <span>Screenshot or type. Splits by the flat’s rules.</span></p>
+      <p class="cell-lead">Chores. <span>Templates weighted by time × difficulty.</span></p>
+      <p class="cell-lead">Settle. <span>One net amount each, paid by UPI, confirmed by the payee.</span></p>
+      <p class="cell-lead">Rebalance. <span>Next month’s rotation evens out effort.</span></p></div></div>
+  </div>
+</section>
+
+<!-- 11 Flow -->
+<section style="padding-top:40px">
+  <h2>The critical flow, every path. <span>Happy path, private paths and failures.</span></h2>
+  <div class="panel" style="margin-top:56px; padding:20px; background:#F7F7F5"><img src="src/flow.png" style="width:100%"></div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:24px">
+    <div><p class="cell-lead">Fairshare never claims to know. <span>UPI can’t report back, so you say if it went through, and “Not sure” is an answer.</span></p></div>
+    <div><p class="cell-lead">The payee closes the loop. <span>“Yes, I got it” or “Not yet”. Not yet reopens the balance without blame.</span></p></div>
+    <div><p class="cell-lead">One reminder, from the app. <span>After 48 hours, once. Never from a flatmate’s name.</span></p></div>
+  </div>
+</section>
+
+<!-- 12 6.0 Iterations -->
+<section>
+  <p class="num"><b>6.0</b> Interface</p>
+  <h2>From a spreadsheet to something calm. <span>Nine rounds. These are the turns that mattered.</span></h2>
+  <div id="its" style="margin-top:56px; display:grid; gap:24px"><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 01</p><h3 style="font-size:22px; margin-top:18px">First draft</h3><p class="mut" style="margin-top:8px">It worked, and felt like a spreadsheet.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it1-c.png" style="width:260px; border-radius:8px"></div></div><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 02</p><h3 style="font-size:22px; margin-top:18px">Three directions</h3><p class="mut" style="margin-top:8px">Calm glass, a living room, one mood mascot. I kept glass and the mascot.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it2-c.png" style="width:420px; border-radius:8px"></div></div><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 03</p><h3 style="font-size:22px; margin-top:18px">The mascot</h3><p class="mut" style="margin-top:8px">Five shapes, same eyes. The doorway reads at small sizes and means home.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it3-c.png" style="width:100%; border-radius:8px"></div></div><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 04</p><h3 style="font-size:22px; margin-top:18px">Pastel worlds</h3><p class="mut" style="margin-top:8px">Every card got a colour, so nothing stood out.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it4-c.png" style="width:100%; border-radius:8px"></div></div><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 06</p><h3 style="font-size:22px; margin-top:18px">Rejected: glass mascot</h3><p class="mut" style="margin-top:8px">It melted into the background. The interface is glass, the character is not.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it6-c.png" style="width:100%; border-radius:8px"></div></div><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 08</p><h3 style="font-size:22px; margin-top:18px">Hierarchy</h3><p class="mut" style="margin-top:8px">A quarter of surfaces went solid, so the glass reads as real and lists scan.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it8-c.png" style="width:100%; border-radius:8px"></div></div><div class="panel" style="display:grid; grid-template-columns:320px 1fr; align-items:center"><div style="padding:36px"><p class="lab">Round 09</p><h3 style="font-size:22px; margin-top:18px">Final</h3><p class="mut" style="margin-top:8px">Dark. The background holds the mood, colour only signals.</p></div><div style="padding:24px; display:flex; justify-content:center; background:var(--p2); border-left:1px solid var(--line)"><img src="src/it9-c.png" style="width:100%; border-radius:8px"></div></div></div>
+</section>
+
+<!-- 13 Visual system -->
+<section style="padding-top:40px">
+  <h2>Background carries the mood. <span>Surfaces stay neutral. Colour only means something.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><div class="sw" style="background:#18171F"></div><h3>Neutral</h3><p class="cap">Surfaces, text. Most of the screen.</p></div>
+    <div><div class="sw" style="background:var(--amber)"></div><h3>Amber · due</h3><p class="cap">Something to pay soon.</p></div>
+    <div><div class="sw" style="background:var(--green)"></div><h3>Green · settled</h3><p class="cap">Fair, done, all square.</p></div>
+    <div><div class="sw" style="background:var(--coral)"></div><h3>Coral · needs you</h3><p class="cap">Never red: nothing here is an error.</p></div>
+  </div>
+  <div class="panel" style="margin-top:24px; display:grid; grid-template-columns:420px 1fr; background:#F2EFEA; color:#1B1917">
+    <div style="padding:44px"><p class="lab" style="color:#6B655C">Darwaza · the doorway</p><p style="font:600 28px/1.25 Flex; margin-top:20px">Eyes only, no mouth, so it can never scold.</p><p style="color:#6B655C; margin-top:14px">It carries the emotion so the money stays neutral. Static with Reduce Motion. Never covers text.</p></div>
+    <img src="src/mascot.png" style="width:100%; align-self:center; mix-blend-mode:multiply">
+  </div>
+</section>
+
+<!-- 14 Month-end -->
+<section>
+  <h2>One month-end, four screens. <span>Nobody had to ask.</span></h2>
+  <div class="panel" style="margin-top:56px; padding:70px 60px 60px; background:linear-gradient(180deg,#131217,#0C0C0E)">
+    <div class="glow" style="width:800px;height:400px;background:#8C66FF;opacity:.16;left:300px;top:200px"></div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:36px; position:relative">
+      <div><img class="phone" src="src/s-home.png" style="width:100%"><p class="cap"><b>You owe ₹1,240.</b> One number, visible only to you.</p></div>
+      <div><img class="phone" src="src/s-didit.png" style="width:100%"><p class="cap"><b>Did it go through?</b> You tell it. It doesn’t guess.</p></div>
+      <div><img class="phone" src="src/s-confirm.png" style="width:100%"><p class="cap"><b>The payee confirms.</b> Ananya never had to chase.</p></div>
+      <div><img class="phone" src="src/s-settled.png" style="width:100%"><p class="cap"><b>March settled.</b> The flat sees “all square”.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 Bills, chores, onboarding -->
+<section style="padding-top:40px">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px">
+    <div class="panel" style="padding:44px 44px 0; height:820px">
+      <h3 style="font-size:24px">Bills and chores</h3><p class="mut" style="margin-top:8px">Your week is yours. The flat only sees “3 of 5 done”.</p>
+      <div style="display:flex; gap:24px; margin-top:44px"><img class="phone" src="src/s-bills.png" style="width:250px"><img class="phone" src="src/s-chores.png" style="width:250px; margin-top:60px"></div>
+    </div>
+    <div class="panel" style="padding:44px 44px 0; height:820px">
+      <h3 style="font-size:24px">Joining, under a minute</h3><p class="mut" style="margin-top:8px">A WhatsApp link, a phone OTP, done. It starts once one flatmate joins.</p>
+      <div style="display:flex; gap:24px; margin-top:44px"><img class="phone" src="src/o-welcome.png" style="width:250px"><img class="phone" src="src/o-waiting.png" style="width:250px; margin-top:60px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 Android + accessibility -->
+<section style="padding-top:40px">
+  <h2>Same product, native manners. <span>Android gets its own back gesture, share sheet and undo.</span></h2>
+  <div class="panel" style="margin-top:56px; padding:60px; background:linear-gradient(180deg,#121316,#0B0C0E)">
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:30px">
+      <div><img class="phone a" src="src/a-home.png" style="width:100%"><p class="cap"><b>Home</b> · no live blur on low-end phones</p></div>
+      <div><img class="phone a" src="src/a-didit.png" style="width:100%"><p class="cap"><b>Settle</b> · same flow, Material controls</p></div>
+      <div><img class="phone a" src="src/a-share.png" style="width:100%"><p class="cap"><b>Invite</b> · system share sheet</p></div>
+      <div><img class="phone a" src="src/a-undo.png" style="width:100%"><p class="cap"><b>Delete</b> · snackbar undo</p></div>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:24px">
+    <div><p class="lab" style="color:var(--green)">Done</p><p class="cell-lead" style="margin-top:20px">AA contrast <span>on every colour token.</span></p></div>
+    <div><p class="lab" style="color:var(--lav)">Specified</p><p class="cell-lead" style="margin-top:20px">No colour-only meaning. <span>Every status has a word.</span></p></div>
+    <div><p class="lab" style="color:var(--lav)">Specified</p><p class="cell-lead" style="margin-top:20px">Reduce Motion <span>stops the mascot and gradients.</span></p></div>
+    <div><p class="lab" style="color:var(--amber)">Next</p><p class="cell-lead" style="margin-top:20px">VoiceOver, TalkBack, Hindi <span>labels and +40% text.</span></p></div>
+  </div>
+</section>
+
+<!-- 17 7.0 Validation -->
+<section>
+  <p class="num"><b>7.0</b> Validation</p>
+  <h2>What would prove it works. <span>Targets, not results. Nothing has shipped yet.</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:56px">
+    <div><p class="big" style="color:var(--green)">80%</p><p class="mut" style="margin-top:16px">of months settled within 3 days of month-end</p></div>
+    <div><p class="big" style="color:var(--green)">±5%</p><p class="mut" style="margin-top:16px">effort share from even after 2 months</p></div>
+    <div><p class="big" style="color:var(--green)">48h</p><p class="mut" style="margin-top:16px">to resolve a bill question privately</p></div>
+    <div><p class="big" style="color:var(--green)">90d</p><p class="mut" style="margin-top:16px">flats still settling every month</p></div>
+  </div>
+  <div class="panel" style="margin-top:24px">
+    <table>
+      <tr><th style="width:30%">Next study</th><th style="width:30%">With</th><th>What it answers</th></tr>
+      <tr><td>Usability test, clickable prototype</td><td>5 real flatmate groups</td><td>Can Meera settle March without help?</td></tr>
+      <tr><td>Private share vs public score</td><td>Same groups, A/B</td><td>2 of 9 preferred public. Test it first.</td></tr>
+      <tr><td>Diary study</td><td>3 flats, 2 weeks</td><td>Do chores rebalance without anyone raising it?</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 18 Reflection -->
+<section style="padding-bottom:0">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:end">
+    <div style="padding-bottom:120px">
+      <p class="num"><b>8.0</b> Reflection</p>
+      <h2>Design the awkward moment, not the maths. <span>When people share something sensitive, the kindest default is private.</span></h2>
+      <p class="mut" style="margin-top:30px; max-width:520px">What I’d cut for a first launch: the mascot’s motion. What I’d never cut: the settle loop and the privacy rules.</p>
+    </div>
+    <div class="panel" style="height:620px; border-bottom:0; border-radius:16px 16px 0 0; background:linear-gradient(180deg,#121316,#0B0C0E)">
+      <div class="glow" style="width:500px;height:400px;background:#4DCC73;opacity:.22;left:60px;top:200px"></div>
+      <img class="phone" src="src/s-settled.png" style="position:absolute; width:330px; left:50%; margin-left:-165px; top:70px">
+    </div>
+  </div>
+</section>
+
+</body></html>
