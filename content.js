@@ -32,7 +32,7 @@ window.SITE = {
     "Away from the desk it's video games, football and long bike rides, with a playlist of phonk, Malayalam and Hindi songs. Shea, my cat, is usually close by."
   ],
 
-  // Featured work (v241: Syntra, Handovo, Fairshare; Carekin and Ekmaati taken off the list, their files stay in work/) (v154: Handovo first, the strongest proof for product and AI roles) — case studies exported from Figma (Syntra Documentation, Carekin Final, ekmaati final; Handovo rendered from tools/handovo/case.html).
+  // Featured work (v241: Syntra, Handovo, Altogether; Carekin and Ekmaati taken off the list, their files stay in work/) (v154: Handovo first, the strongest proof for product and AI roles) — case studies exported from Figma (Syntra Documentation, Carekin Final, ekmaati final; Handovo rendered from tools/handovo/case.html).
   // `case.sections` are images in work/<slug>/; `color` tints the card while the cover loads.
   projects: [
     { title: "Syntra", tag: "Interaction Design · Phygital Retail", color: "#F3E7D8", status: "Retail Tech, NID", url: "#",
@@ -98,28 +98,11 @@ window.SITE = {
         ["23.webp", 801, "What would prove it in a store. Targets for a four-week pilot, not results."],
         ["24.webp", 688, "The hard part wasn't the AI. It was deciding what it must never do."]
       ] } },
-    { title: "Fairshare", tag: "Product Design \u00b7 UX / UI", color: "#08090A", status: "Self-initiated project", url: "#",
+    { title: "Altogether", tag: "Product Design \u00b7 UX / UI", color: "#08090A", status: "Self-initiated project", url: "#",
       result: "8 of 9 flatmates avoid asking for money they're owed",
-      summary: "A calm way for flatmates to settle money and chores at month-end, designed so nobody has to ask. Research with 9 people in shared flats, principles, flows, iOS and Android.",
-      case: { slug: "fairshare", coverSlide: ["fx/cover-slide.webp", 900], sections: [   // rendered from tools/fairshare/case.html (tools/fairshare/render.mjs)
-        ["01.webp", 1227, "Fairshare: a calm way for flatmates to settle money and chores, designed so nobody has to ask. Three phone screens: Home, Did it go through?, March settled."],
-        ["02.webp", 519, "Overview: solo role (research, product, UX, UI, prototype), iOS and Android in India with UPI, a 9-person survey, 52 screens. Fairshare must never start a fight. That one rule decided every screen."],
-        ["03.webp", 627, "Money is visible. Effort is not, and nobody wants to be the one who asks."],
-        ["04.webp", 840, "Was it just us? I asked nine people who live it."],
-        ["05.webp", 742, "What the nine said. Asking is the pain, not the maths."],
-        ["06.webp", 1295, "I wrote five guesses before reading any answer. Then I let the answers vote."],
-        ["07.webp", 897, "Three people in every flat. Proto-personas, to be checked in interviews."],
-        ["08.webp", 1010, "Four rules, each from a finding. Every screen had to pass all four."],
-        ["09.webp", 746, "Each call had an easier option. Here’s why I didn’t take it."],
-        ["10.webp", 1076, "Paper first. Six pen sketches fixed the order of the settle-up before any pixels."],
-        ["11.webp", 844, "The critical flow, every path. Happy path, private paths and failures."],
-        ["12.webp", 4399, "From a spreadsheet to something calm. Nine rounds. These are the turns that mattered."],
-        ["13.webp", 832, "Background carries the mood. Surfaces stay neutral. Colour only means something."],
-        ["14.webp", 1104, "One month-end, four screens. Nobody had to ask."],
-        ["15.webp", 980, "Bills and chores tabs, and joining in under a minute by WhatsApp link and phone OTP."],
-        ["16.webp", 1190, "Same product, native manners. Android gets its own back gesture, share sheet and undo."],
-        ["17.webp", 882, "What would prove it works. Targets, not results. Nothing has shipped yet."],
-        ["18.webp", 740, "Design the awkward moment, not the maths. When people share something sensitive, the kindest default is private."]
+      summary: "An app for flatmates who share bills and chores, and would rather not ask each other for money. Survey, sketches, brand, the full app design and the first working build.",
+      case: { slug: "fairshare", page: "work/fairshare/", coverSlide: ["fx/cover-slide.webp", 900], sections: [   // v244: the case study is its own page (work/fairshare/index.html); only the cover is used here
+        ["fx/cover-slide.webp", 900, "Altogether, with Alto, its mascot: an app for flatmates who would rather not ask each other for money."]
       ] } },
   ],
 

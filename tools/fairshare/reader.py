@@ -105,11 +105,11 @@ ALT = {"survey-charts": "The Google Forms summary of the survey: 11 pie charts, 
        "mascot": "Darwaza, the doorway mascot, in six moods: watching, thinking, calm, joy, concerned, asleep",
        "it1": "The first draft screens", "it2": "Three UI directions", "it3": "Five mascot shapes", "it4": "Light glass screens with pastel colours",
        "it6": "The rejected glass mascot", "it8": "Screens with clearer hierarchy", "it9": "The final dark screens",
-       "s-home": "Fairshare Home: you owe Ananya 1,240 rupees", "s-didit": "Settle up: did the 1,240 rupees go through?", "s-confirm": "Payment: Meera says she paid you, confirm",
+       "s-home": "Altogether Home: you owe Ananya 1,240 rupees", "s-didit": "Settle up: did the 1,240 rupees go through?", "s-confirm": "Payment: Meera says she paid you, confirm",
        "s-settled": "March settled: everyone in Flat 4B is square", "s-bills": "The Bills tab", "s-chores": "The Chores tab",
        "o-welcome": "Onboarding: Meera invited you to Flat 4B", "o-waiting": "Home, waiting for flatmates to join",
        "a-home": "Android Home", "a-didit": "Android settle-up", "a-share": "Android invite with the system share sheet", "a-undo": "Android bill detail with snackbar undo",
-       "screen": "A Fairshare screen"}
+       "screen": "An Altogether screen"}
 out = []
 for i, s in enumerate(p.secs):
     bg, fg, body = THEMES[s["theme"]]
@@ -137,7 +137,7 @@ open(f"{OUT}/reader.html", "w", encoding="utf-8").write(main)
 
 # stand-alone page: the Carekin page's frame with Handovo's details
 t = open("work/carekin/index.html", encoding="utf-8").read()
-title, tag, summ = "Fairshare", "Product Design · UX / UI", "A calm way for flatmates to settle money and chores at month-end, designed so nobody has to ask. Research with 9 people in shared flats, principles, flows, iOS and Android."
+title, tag, summ = "Altogether", "Product Design · UX / UI", "A calm way for flatmates to settle money and chores at month-end, designed so nobody has to ask. Research with 9 people in shared flats, principles, flows, iOS and Android."
 head_end = t.index("<main"); tail_start = t.index("</main>") + len("</main>")
 frame = t[:head_end] + main + t[tail_start:]
 frame = frame.replace("work/carekin/", f"work/{SLUG}/").replace("Carekin: UX / Product Design", f"{title}: {tag}").replace("<title>Carekin ·", f"<title>{title} ·")

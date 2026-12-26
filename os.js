@@ -356,7 +356,7 @@
     const k = list.findIndex((x) => x.case.slug === slug);
     if (k < 0) return show("work");
     const p = list[k], prev = list[(k - 1 + list.length) % list.length], next = list[(k + 1) % list.length];
-    if (p.case.page) { location.href = p.case.page; return; }   // a case study with its own long-scroll web page (Syntra)
+    if (p.case.page) { if (new URLSearchParams(location.search).get("open")) location.replace(p.case.page); else location.href = p.case.page; return; }   // a case study with its own long-scroll web page (Altogether); a ?open= link is replaced so Back is not a loop
     try { const st = history.state || {}; if (st.sjCase) history.replaceState({ sjDesktop: 1, sjCase: slug }, ""); else history.pushState({ sjDesktop: 1, sjCase: slug }, ""); } catch (_) {}
     const entering = !caseSlug;
     caseSlug = slug; current = "work";

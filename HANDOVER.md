@@ -1255,3 +1255,9 @@ New sections in tools/handovo/case.html (all `data-new="…"`, 38 → 43 section
 - Brand: mint is the helper, coral only marks change. Lakshmi's cards (19, 23), the WhatsApp route and the "Platform constraints" label are mint; 13 (Context by numbers) is light mint #DDEBE6; 33 (Home mode) is mint #5EEAD4.
 - 19.webp was recoloured from the live image with Pillow, because Figma 121:227 still has older wording ("The 3-user mental model", "Executor", "Design rule that follows") than the site. Figma's Lakshmi node is mint too. Sync that text in Figma before the next export of 19.
 - Coral is still used for small labels and stat numbers on dark sections across Carekin (a wider pattern, not changed).
+
+### v244: Altogether (was Fairshare) replaces the Fairshare case study
+- `work/fairshare/` is now its own scroll page (`case.page` in content.js; the address stays). The old section images, m/ and reader.html are removed; they are in git history.
+- Source: `~/Documents/Design Portfolio/portfolio/fairshare/case-study/` (`build.py` holds the words). Publish with `python3 build.py && python3 site.py <this repo> <build number>`. Don't edit work/fairshare/ by hand.
+- os.js: a `?open=case:` link to a page-style case study replaces the address, so Back doesn't loop. site-qa knows page-style case studies.
+- tools/fairshare/ belongs to the old layout.

@@ -155,7 +155,7 @@ await check("Top-bar click while the camera flies back from the Mac still opens 
 
 await check("Standalone case-study pages load with no failed requests or errors (v158)", async () => {
   const bad = [];
-  for (const slug of ["handovo", "syntra", "carekin", "ekmaati"]) {
+  for (const slug of ["handovo", "syntra", "fairshare", "carekin", "ekmaati"]) {
     const p = await page(); p.on("response", (r) => { if (r.status() >= 400) bad.push(slug + ": " + r.status() + " " + r.url().replace(BASE, "/")); });
     await p.goto(BASE + "work/" + slug + "/", { waitUntil: "networkidle2", timeout: 60000 });
     if ((await p.$("#gate")) || (await p.$("script[src*=gate]"))) bad.push(slug + ": leftover password gate");
@@ -290,11 +290,14 @@ await check("Case studies: every one opens, its images load, and no notes-to-sel
   expect(slugs.length >= 1, "no case-study cards in Work");
   for (const slug of slugs) {
     await p.evaluate((s) => document.querySelector(`#winBody [data-case="${s}"], [data-case="${s}"]`).click(), slug); await sleep(500);
-    const r = await p.evaluate(async () => { const imgs = [...document.querySelectorAll(".case img")];
+    const own = await p.evaluate((s) => SITE.projects.find((x) => x.case && x.case.slug === s)?.case.page, slug).catch(() => "page");   // v244: a case study with its own web page (Altogether)
+    if (own) await p.waitForFunction(() => location.pathname.startsWith("/work/") && document.readyState === "complete", { timeout: 20000 });
+    const r = await p.evaluate(async () => { const imgs = [...document.querySelectorAll(location.pathname.startsWith("/work/") ? "main img" : ".case img")];
       await Promise.all(imgs.map((i) => (i.loading = "eager", i.decode().catch(() => null))));
       return { n: imgs.length, broken: imgs.filter((i) => !i.naturalWidth).map((i) => i.src.split("/").slice(-2).join("/")), alt: imgs.map((i) => i.alt).join(" ") }; });
     expect(r.n > 5 && r.broken.length === 0, slug + ": " + r.n + " images, broken: " + r.broken.join(", "));
     expect(!/note for sijo|to verify|add a real|todo/i.test(r.alt), slug + ": notes left in the descriptions");
+    if (own) { await p.goto(BASE + "?open=work&qa=" + Date.now()); await ready(p); await p.waitForFunction(() => OS.isOpen(), { timeout: 10000 }); await sleep(600); continue; }
     await p.evaluate(() => OS.close()); await p.evaluate(() => OS.open("work")); await sleep(400);
   }
   clean(p); await p.ctx.close();
