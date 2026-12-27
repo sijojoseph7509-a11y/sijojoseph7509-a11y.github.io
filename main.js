@@ -13,12 +13,10 @@ const TOUCH = matchMedia("(pointer: coarse)").matches;   // phones & tablets: sa
 const $ = (s) => document.querySelector(s);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let shownProgress = 0;
-const setProgress = (p, msg) => {
+const setProgress = (p) => {
   p = shownProgress = Math.max(shownProgress, p);   // never runs backwards (models report progress while fonts load)
-  $("#loaderBar").style.width = p + "%"; window.__deskProgress = p;   // v166: the early Enter button shows it while waiting
-  $("#loaderPct").textContent = `${msg} ${Math.round(p)}%`;
-  const ib = $("#introLoadBar"), it = $("#introLoadTxt");   // v176: the same progress on the welcome card
-  if (ib && !window.__deskReady) { ib.style.width = p + "%"; it.textContent = `Loading the 3D desk… ${Math.round(p)}%`; }
+  $("#loaderBar").style.width = p + "%"; window.__deskProgress = p;
+  $("#loaderPct").textContent = p >= 100 ? "Ready" : `Loading ${Math.round(p)}%`;
 };
 
 // Start the model downloads right away (the 3D engine has arrived — this module only runs after it).
@@ -2209,22 +2207,12 @@ else if (deep) { enter(!Sound.muted); setTimeout(() => boot(deep), 900); }   // 
 else {
   document.querySelectorAll("#intro [data-touch]").forEach((b) => (b.textContent = TOUCH ? b.dataset.touch : b.dataset.mouse));
   camera.position.copy(ROOM.pos); controls.target.copy(ROOM.target); controls.update();   // v140: the blurred room behind the welcome card
-  // v141: one render of the room, copied small into a 2D canvas and blurred once by CSS — no live blur over a running 3D scene
-  // (v160: not on the still desk, where one CPU-drawn frame takes seconds; the embedded blurred picture is the same view)
-  if (!STILL) try {
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
-    const src = renderer.domElement, still = document.createElement("canvas");
-    still.width = Math.max(2, Math.round(src.width / 6)); still.height = Math.max(2, Math.round(src.height / 6));
-    still.getContext("2d").drawImage(src, 0, 0, still.width, still.height);
-    still.className = "wl-room"; still.setAttribute("aria-hidden", "true");
-    $("#loader").prepend(still);
-    welcomeHold = true;
-  } catch (_) {}
+  // one frame of the room is drawn now (so the shaders are ready), then the 3D rests until Enter
+  if (!STILL) try { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); welcomeHold = true; } catch (_) {}
   $("#loader").classList.add("ready");
   $("#intro").hidden = false;
   window.__deskReady = true;   // v166: the early welcome (os.js) hands over: its own clicks stop here
-  { const il = $("#introLoad"); if (il) { $("#introLoadBar").style.width = "100%"; $("#introLoadTxt").textContent = "Desk ready"; il.classList.add("done"); } }
+  setProgress(100); setTimeout(() => $("#loader").classList.add("awake"), Math.max(0, 1100 - performance.now()));   // the mascot wakes up and Enter takes the place of the bar
   $("#introGo").addEventListener("click", () => enter(false));       // v159: Enter is quiet again (visitors found the music distracting)
   $("#introSound").addEventListener("click", () => enter(true));     // "Enter with sound"
   $("#introWork").addEventListener("click", () => { enter(false, "work"); setTimeout(() => boot("work"), 900); });   // straight to the projects

@@ -946,6 +946,24 @@
     };
     go.addEventListener("click", wait(false)); if (snd) snd.addEventListener("click", wait(true));
   })();
+  // The mascot on the loading page: once the desk is ready he is awake, his eyes follow the pointer and he blinks now and then.
+  (() => {
+    const ld = document.getElementById("loader"), m = document.getElementById("mascot"); if (!ld || !m) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let tx = 0, ty = 0, x = 0, y = 0;
+    const on = () => ld.classList.contains("awake") && !ld.classList.contains("done");
+    addEventListener("pointermove", (e) => { const r = m.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * .52), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 220); tx = dx / d * k; ty = dy / d * k; }, { passive: true });
+    const tick = () => {
+      if (ld.classList.contains("done")) return;
+      if (on()) { x += (tx - x) * .12; y += (ty - y) * .12; m.style.setProperty("--ex", x.toFixed(3)); m.style.setProperty("--ey", y.toFixed(3)); }
+      requestAnimationFrame(tick);
+    };
+    if (!calm) {
+      tick();
+      const blink = () => { if (ld.classList.contains("done")) return; if (on()) { m.classList.add("blink"); setTimeout(() => m.classList.remove("blink"), 130); } setTimeout(blink, 2400 + Math.random() * 3200); };
+      setTimeout(blink, 2500);
+    }
+  })();
   // v160: "Skip the desk, see my projects" works from the first second, before the 3D desk has loaded (on a slow laptop that can
   // take a while): it opens the portfolio straight away, and the desk finishes loading behind it (main.js sees __skippedDesk).
   const skip = document.getElementById("introWork");
