@@ -925,7 +925,7 @@
   }, true);
   let rollQ = 0; new MutationObserver(() => { if (!rollQ) rollQ = requestAnimationFrame(() => { rollQ = 0; rollify(document); }); }).observe(document.body, { childList: true, subtree: true });
 
-  window.OS = { open, close: () => close(), setDark, isOpen: () => !os.hidden, isClosing: () => closing, isCovering, toast, warmCase };
+  window.OS = { open, go: (k) => show(k), close: () => close(), setDark, isOpen: () => !os.hidden, isClosing: () => closing, isCovering, toast, warmCase };
 
   // v166: the welcome card is usable from the first paint. Enter clicked before the desk has loaded waits on the button
   // ("Loading the desk… 70%") and goes in the moment it is ready; most visitors read the card for a few seconds anyway.

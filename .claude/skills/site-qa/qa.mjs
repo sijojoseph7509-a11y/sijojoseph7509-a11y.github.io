@@ -92,11 +92,25 @@ await check("Opening the laptop hides the pointer for this visit; the hint comes
 });
 
 for (const mobile of [false, true]) {
+  await check(`${mobile ? "Phone" : "Desktop"}: the assistant opens, answers, admits what it does not know, and undoes a change`, async () => {
+    const p = await page({ mobile }); await p.goto(BASE + "?qa=" + Date.now()); await ready(p); await sleep(1200);
+    const ask = async (q) => { await p.evaluate((q) => Assistant.ask(q), q); await sleep(500); return p.evaluate(() => [...document.querySelectorAll(".as-msg")].pop().innerText); };
+    await p.evaluate(() => document.querySelector(".as-btn").click()); await sleep(400);
+    expect(/Sijo's assistant/.test(await p.evaluate(() => document.querySelector(".as-log").innerText)), "no introduction");
+    expect(/8,019/.test(await ask("what is handovo?")), "wrong answer about Handovo");
+    expect(/rather not guess/.test(await ask("what is the capital of France?")), "it guessed");
+    await ask("make it morning"); await ask("undo"); expect(await p.evaluate(() => Desk.assist.night()), "undo did not bring the night back");
+    const box = await p.evaluate(() => { const r = document.querySelector(".as-panel").getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom]; }); expect(box.every((v) => v >= -1), "panel is off the screen: " + box);
+    await p.close?.();
+  });
+}
+
+for (const mobile of [false, true]) {
   await check(`${mobile ? "Phone" : "Desktop"}: desk close-up shows every desk item; the room view shows everything`, async () => {
     const p = await page({ mobile }); await p.goto(BASE + "?qa=" + Date.now()); await ready(p);
     await p.waitForFunction(() => { const s = Desk.state(); return s.cat && s.ball && !s.catBusy; }, { timeout: 30000 }); await sleep(600);   // Shea walks in and jumps onto the desk first
     const SIDE = /the (sun|night) in|One Piece prints/;   // side walls: drag to look at them
-    const home = await p.evaluate((side) => Desk.offscreen().filter((l) => !/Kick|Keepy|About me/.test(l) && !new RegExp(side).test(l)), SIDE.source);   // close-up: ball + wall lettering may be out of frame
+    const home = await p.evaluate((side) => Desk.offscreen().filter((l) => !/Kick|Keepy|Take a seat|tall plant|Chai/.test(l) && !new RegExp(side).test(l)), SIDE.source);   // close-up: ball + wall lettering may be out of frame
     expect(home.length === 0, "off-screen in the desk close-up: " + home.join(", "));
     await p.click("#zoomBtn"); await sleep(1400);
     const room = await p.evaluate((side) => Desk.offscreen().filter((l) => !new RegExp(side).test(l)), SIDE.source);

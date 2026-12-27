@@ -2,7 +2,7 @@
 //   node .claude/skills/copy-check/check.mjs            (checks content.js, os.js and index.html)
 //   node .claude/skills/copy-check/check.mjs file.txt   (checks any text file, e.g. text exported from Figma)
 import fs from "fs";
-const files = process.argv.slice(2).length ? process.argv.slice(2) : ["content.js", "os.js", "index.html"];
+const files = process.argv.slice(2).length ? process.argv.slice(2) : ["content.js", "os.js", "assistant.js", "index.html"];
 const RULES = [
   ["note / to-do left in", /\b(notes? for sijo|note to self|todo|tbd|fixme|to verify|verify before|replace (this|with)|add (a|your) real|placeholder|lorem ipsum|xx+)\b/i],
   ["bracketed instruction", /\((add|insert|replace|todo)[^)]*\)|\[(add|insert|replace|your)[^\]]*\]/i],

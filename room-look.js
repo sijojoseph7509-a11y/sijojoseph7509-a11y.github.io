@@ -95,54 +95,6 @@ export function dust(count) {
 }
 
 /* ── 6. The mascot on the desk: vinyl, 17 cm tall. Dozes until you arrive, then looks up, follows the pointer, blinks ── */
-export function mascot(gltf) {
-  const V = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .46, clearcoat: .4, clearcoatRoughness: .35, vertexColors: true, ...o });
-  const M = { skin: V(0xc67d50, { sheen: .35, sheenColor: new THREE.Color(0xff9a6a), sheenRoughness: .5 }), nose: V(0xcf875c), hair: V(0x17120f, { roughness: .7, clearcoat: .12 }), wool: V(0x0b6ff0, { roughness: .92, clearcoat: 0, sheen: 1, sheenRoughness: .45, sheenColor: new THREE.Color(0x5aa6ff) }),
-    lip: V(0xb0584a), tee: V(0xf6f4ef, { roughness: .85, clearcoat: 0 }), jean: V(0x33415c, { roughness: .9, clearcoat: 0 }), shoe: V(0xf7f7f5), sole: V(0x0a84ff) };
-  const root = new THREE.Group(), tilt = new THREE.Group(), PIV = { head: [0, -1.02, 0], body: [0, -2.2, 0], armL: [.42, -1.36, -.04], armR: [-.42, -1.36, -.04], legL: [.27, -2.22, -.05], legR: [-.27, -2.22, -.05] }, P = {};
-  root.add(tilt); tilt.position.y = -3.185; const up = new THREE.Group(); up.position.y = 3.185; tilt.add(up);
-  for (const [k, v] of Object.entries(PIV)) { P[k] = new THREE.Group(); P[k].position.set(...v); up.add(P[k]); } P.brow = new THREE.Group(); P.head.add(P.brow);
-  const parts = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; parts.push([o, n]); });
-  for (const [o, n] of parts) { const [w, k] = n.split("__"), h = P[w], me = new THREE.Mesh(o.geometry, M[k.replace(/[._]?\d+$/, "")] || M.skin), at = PIV[w] || PIV.head; me.applyMatrix4(o.matrixWorld); me.position.x -= at[0]; me.position.y -= at[1]; me.position.z -= at[2]; h.add(me); me.castShadow = me.receiveShadow = true; }
-  const eyes = [], lids = [], white = V(0xfffdf6, { roughness: .2, clearcoat: 1, vertexColors: false }), black = V(0x120d0b, { roughness: .1, clearcoat: 1, vertexColors: false }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff }), lidM = M.skin.clone(); lidM.vertexColors = false; const lidGeo = new THREE.SphereGeometry(.287, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-  for (const q of [-1, 1]) { const at = new THREE.Vector3(q * .272, 1.2, .985), e = new THREE.Group(); e.position.copy(at); e.add(new THREE.Mesh(new THREE.SphereGeometry(.262, 40, 28), white));
-    const p = new THREE.Mesh(new THREE.SphereGeometry(.122, 28, 18), black); p.scale.z = .3; p.position.z = .238; const g = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), glint); g.position.set(-.04, .045, .275); e.add(p, g); P.head.add(e); eyes.push(e); const l = new THREE.Mesh(lidGeo, lidM); l.position.copy(at); P.head.add(l); lids.push(l); }
-  const st = { yaw: 0, pitch: .34, lid: .5, ex: 0, ey: 0, awake: 0, blink: 0, next: 2, hop: 0, wave: 0, gait: 0, ph: 0, vy: 0, lift: 0, squash: 0, sx: 0, sz: 0, brow: 0 };
-  const a = (c, to, k, dt) => c + (to - c) * (1 - Math.exp(-dt * k)), wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x)), clamp = THREE.MathUtils.clamp;
-  const u = root.userData = { S: 1, x: 0, z: 0, face: 0, goal: null, ground: () => 0, held: false, wake: () => { if (!st.awake) { st.awake = 1; st.hop = 1; } }, asleep: () => !st.awake, hop: () => { st.hop = 1; }, wave: () => { st.wave = 2.4; st.brow = 1; },
-    goTo: (x, z, face) => { u.goal = { x, z, face }; }, walking: () => !!u.goal, pick: () => { u.held = true; u.goal = null; st.wave = 0; st.brow = 1; }, drop: () => { u.held = false; st.vy = 0; },
-    update(dt, t, look) {   // look: a point in the room he looks at
-      let move = 0, turn = 0;
-      if (u.goal && !u.held && st.lift < .02 && st.awake) {   // walk there: turn first, then step
-        const dx = u.goal.x - u.x, dz = u.goal.z - u.z, d = Math.hypot(dx, dz);
-        if (d > .08) { turn = wrap(Math.atan2(dx, dz) - root.rotation.y); const go = clamp(1.25 - Math.abs(turn), 0, 1), v = Math.min(3.1 * go, d * 4 + .4) * dt; u.x += dx / d * Math.min(v, d); u.z += dz / d * Math.min(v, d); move = go; }
-        else { turn = wrap(u.goal.face - root.rotation.y); if (Math.abs(turn) < .06) { u.goal = null; turn = 0; } }
-        root.rotation.y += clamp(turn, -3.6 * dt, 3.6 * dt);
-      }
-      st.gait = a(st.gait, u.held ? 0 : Math.max(move, Math.min(1, Math.abs(turn) * 1.6) * .6), 9, dt); st.ph += dt * (7.5 + 2 * move) * (st.gait > .03 ? 1 : 0);
-      // held in the air, then let go: he falls and lands with a small squash
-      const floor = u.ground(u.x, u.z);
-      if (u.held) st.lift = a(st.lift, 2.3, 9, dt); else if (st.lift > 0) { st.vy -= 34 * dt; st.lift += st.vy * dt; if (st.lift <= 0) { st.lift = 0; st.squash = clamp(-st.vy / 14, .2, 1); st.vy = 0; } }
-      st.squash = a(st.squash, 0, 7, dt); st.hop = Math.max(0, st.hop - dt * 2.2); u.gy = a(u.gy ?? floor, floor, 14, dt);
-      const s1 = Math.sin(st.ph), j = Math.sin(st.hop * Math.PI), sq = st.squash * Math.cos((1 - st.squash) * 9) * .2 - j * .05;
-      root.position.set(u.x, u.gy + 3.185 * u.S + st.lift + j * .55 * u.S + Math.abs(s1) * .10 * st.gait * u.S, u.z);
-      const vx = u.held ? clamp((u.x - (st.px ?? u.x)) / Math.max(dt, .004), -14, 14) : 0; st.px = u.x; st.sx = a(st.sx, -vx * .05, 6, dt);
-      tilt.rotation.set(move * .05, 0, s1 * .075 * st.gait + st.sx); tilt.scale.set(1 + sq * .55, 1 - sq, 1 + sq * .55);
-      // arms and legs
-      st.wave = Math.max(0, st.wave - dt); const wv = Math.min(1, st.wave * 3) * Math.min(1, (2.4 - st.wave) * 4), dang = Math.min(1, st.lift), sw = Math.sin(t * 9) * .12 * dang;
-      P.legL.rotation.x = s1 * .62 * st.gait + sw - dang * .25; P.legR.rotation.x = -s1 * .62 * st.gait - sw - dang * .1; P.armL.rotation.x = -s1 * .5 * st.gait; P.armR.rotation.x = s1 * .5 * st.gait * (1 - wv); P.armL.rotation.z = dang * 1.5 + sw * 2 + Math.sin(t * 1.6) * .015; P.armR.rotation.z = -dang * 1.5 - wv * (2.35 + Math.sin(t * 11) * .3) + sw * 2 - Math.sin(t * 1.6) * .015;
-      P.body.scale.set(1, 1 + Math.sin(t * 1.6) * .006, 1);
-      // head and eyes: the eyes get there first, the head follows
-      const l = root.worldToLocal(look.clone()), yaw = st.awake ? clamp(Math.atan2(l.x, l.z), -2.2, 2.2) : 0, pitch = st.awake ? -Math.atan2(l.y - .2, Math.hypot(l.x, l.z)) : .34 + Math.sin(t * 1.1) * .05, k = Math.abs(yaw) > 1.7 ? .25 : 1;
-      st.yaw = a(st.yaw, clamp(yaw * .7 * k, -.95, .95), 4, dt); st.pitch = a(st.pitch, clamp(pitch * .7, -.42, .4), st.awake ? 3.2 : 1.5, dt);
-      st.ex = a(st.ex, clamp(yaw * k - st.yaw, -.5, .5), 11, dt); st.ey = a(st.ey, clamp(pitch - st.pitch, -.3, .3), 11, dt);
-      if (st.awake && t > st.next) { st.blink = 1; st.next = t + 2.4 + Math.random() * 3.6; } st.blink = Math.max(0, st.blink - dt * 7);
-      st.brow = a(st.brow, st.wave > 0 || u.held ? 1 : 0, 6, dt); P.brow.position.set(0, st.brow * .07, st.brow * .02); st.lid = a(st.lid, st.awake ? -.62 - st.brow * .15 : .5, 5, dt);
-      P.head.rotation.set(st.pitch, st.yaw, Math.sin(t * .7) * .02 - s1 * .05 * st.gait + wv * .1);
-      eyes.forEach((e) => e.rotation.set(st.ey, st.ex, 0)); lids.forEach((l2) => (l2.rotation.x = st.lid + (.5 - st.lid) * Math.sin(st.blink * Math.PI)));
-      u.lift = st.lift + j * .4; } };
-  return root;
-}
 
 /* ── the furniture made in Blender (tools/room-bake/props.py) ── */
 // surfaces up close: woven cloth (threads over and under, a slightly mixed yarn, dust-soft sheen) and moulded plastic (fine grain). Both fade out before they can shimmer

@@ -44,7 +44,7 @@ const text = walk(ROOT).filter((f) => /\.(js|mjs|html|css|json|md|txt|yml|yaml|e
 const leaks = text.filter((f) => SECRET.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(ROOT, f));
 leaks.length ? bad("no secrets / API keys in the repo", leaks.join(", ")) : ok("no secrets / API keys in the repo", text.length + " files scanned");
 // 5. Links: new-tab links use rel=noopener; content links pass through safeUrl()
-const src = ["os.js", "main.js", "index.html"].map((f) => [f, read(f)]);
+const src = ["os.js", "main.js", "assistant.js", "index.html"].map((f) => [f, read(f)]);
 const blank = src.flatMap(([f, s]) => [...s.matchAll(/<a [^>]*target="_blank"[^>]*>/g)].filter((m) => !/noopener/.test(m[0])).map(() => f));
 blank.length ? bad('target="_blank" links use rel="noopener"', blank.join(", ")) : ok('target="_blank" links use rel="noopener"');
 const os = read("os.js");

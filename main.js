@@ -43,7 +43,7 @@ const BUILD = new URL(import.meta.url).searchParams.get("v") || "dev";
 const asset = (u) => `${u}?v=${BUILD}`;
 const MODEL = {
   shea: asset("models/cat/shea.glb"), coat: asset("models/cat/shea-fur.glb"), catDiffuse: asset("models/cat/cat_diffuse.jpg"), catBump: asset("models/cat/cat_bump.jpg"),
-  sijo: asset("models/mascot/desk.glb"), props: asset("models/room/props.glb"),
+  props: asset("models/room/props.glb"),
   ball: asset("models/football/football.glb"), ballColor: asset("models/football/color.jpg"), ballNormal: asset("models/football/normal.jpg"), ballARM: asset("models/football/arm.jpg")
 };
 Object.values(MODEL).forEach((u) => fetchAsset(u).catch(() => {}));
@@ -1438,7 +1438,7 @@ function boot(app) {
   Sound.boot();
   hideTooltip();
   $("#hint").style.opacity = 0;
-  coachDone(); guideDone();
+  coachDone();
   if (STILL) { window.OS.open(app, () => { booting = false; $("#hint").style.opacity = ""; }, screenRect()); return; }   // v146: no flight on the still desk
   const screenWorld = new THREE.Vector3();
   screen.getWorldPosition(screenWorld);
@@ -1648,7 +1648,7 @@ function loop(now) {
   stepDay(now);
   stepAstro(1 / 60);
   stepCat(now, dt);
-  stepSijo(now, dt, t); stepProps(t, dt);
+  stepProps(t, dt);
   dustPts.material.uniforms.uT.value = t; dustPts.material.uniforms.uPx.value = renderer.domElement.height * 0.9;
   if (tween) tween(now);
   controls.dampingFactor = 1 - Math.pow(1 - 0.08, f);   // v144: the same glide at 30, 60 or 144 fps (fixed 0.08 felt sluggish at low frame rates)
@@ -1911,68 +1911,8 @@ deskBuilt = true;
 setProgress(50 + modelFrac * 45, "loading models…");
 // Each model retries once (flaky networks), then is simply left out — never a broken stand-in.
 const attempt = (load) => load().catch((err) => { console.warn("Model failed, retrying:", err); return load(); });
-let sijo = null, sijoBox = null, sijoShadow = null, held = null; const guide = $("#guide");
-const TALL = camera.aspect < 0.9, SIJO_S = TALL ? 0.92 : 1.12;
-// what he walks on: the desk, the mat, and whatever lies flat in his way
-const FLAT = [[-5.75, 2.75, -2.85, 6.25, 0.24], [2.7, 2.95, 6.9, 6.5, 0.24]];   // the phone, the folders
-const deskLevel = (x, z) => { for (const [a, b, c, d, h] of FLAT) if (x > a && x < c && z > b && z < d) return h; return x < 2.9 && z > 2.4 ? 0.09 : 0.02; };
-const STOPS = [   // where he goes on his round, and what he says there
-  { x: 7.7, z: 4.9, face: () => camera, say: "Hi, I'm Sijo. Shall I show you around?", go: () => boot("work"), wave: true },
-  { x: 3.5, z: 4.7, face: () => screen, say: "My projects are in here.", go: () => boot("work") },
-  { x: 4.6, z: 4.6, face: () => cat, say: "This is Shea. You can pet her.", go: () => petCat() },
-  { x: -6.35, z: 4.9, face: () => books, say: "My AI experiments are in this notebook.", go: () => boot("ai") }
-].map((q) => (TALL ? { ...q, x: Math.min(1.4, q.x), z: 5.3 } : q));
-let stop = 0, nextMove = 0, sayUntil = 0, sayGo = null, tour = 0, facing = null, arrived = true;
-const angleTo = (o) => { o.getWorldPosition(_lk2); return Math.atan2(_lk2.x - sijo.userData.x, _lk2.z - sijo.userData.z); };
-function say(text, go, ms = 5200) { guide.textContent = text; sayGo = go; sayUntil = performance.now() + ms; }
-function guideDone() { sayUntil = 0; guide.hidden = true; }
-function sendTo(i, now) { stop = i; const q = STOPS[i], u = sijo.userData; facing = q.face() || camera; facing.getWorldPosition(_lk2); u.goTo(q.x, q.z, Math.atan2(_lk2.x - q.x, _lk2.z - q.z)); arrived = false; nextMove = Infinity; }
-async function loadSijo() {   // Sijo's mascot: he walks about the desk, shows what is on it, and can be picked up
-  const o = Look.mascot(await loadGLB(MODEL.sijo)), u = o.userData, g = new THREE.Group(), q = STOPS[0]; o.scale.setScalar(SIJO_S); u.S = SIJO_S; u.x = q.x; u.z = q.z; u.ground = deskLevel; g.add(o); g.userData.noBake = true;
-  o.rotation.y = Math.atan2(HOME.pos.x - q.x, HOME.pos.z - q.z) * 0.8; u.update(0.016, 0, HOME.pos); sijoShadow = contact(q.x, 0.1, q.z, 3.4, 2.8, 0.6); sijoShadow.renderOrder = 2; sijo = o; reveal(g);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.2, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); box.position.y = -0.6; o.add(box); sijoBox = box;
-  interactive(g, "That's me. Drag me around, or tap me", () => { u.hop(); u.wave(); Sound.click(); say("Hi, I'm Sijo. Want to see my work?", () => boot("work"), 7000); nextMove = performance.now() + 9000; });
-}
-guide.addEventListener("click", () => { const go = sayGo; guideDone(); if (sijo) sijo.userData.hop(); if (go) setTimeout(go, 320); });
-// pick him up: he hangs from your finger and drops where you let go
-const _pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), -4.9), _hit = new THREE.Vector3();
-renderer.domElement.addEventListener("pointerdown", (e) => {
-  if (!sijo || booting || tween || STILL || e.button > 0 || pick(e)?.children[0] !== sijo) return;
-  e.stopImmediatePropagation(); held = { id: e.pointerId, x: e.clientX, y: e.clientY, up: false };
-}, { capture: true });
-addEventListener("pointermove", (e) => {
-  if (!held || e.pointerId !== held.id) return; const u = sijo.userData;
-  if (!held.up) { if (Math.hypot(e.clientX - held.x, e.clientY - held.y) < 7) return; held.up = true; u.wake(); u.pick(); guideDone(); hideTooltip(); Sound.hover(); renderer.domElement.style.cursor = "grabbing"; }
-  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
-  _pl.normal.set(0, 1, 0); _pl.constant = -(3 * SIJO_S + 2); if (ray.ray.intersectPlane(_pl, _hit)) { u.x = THREE.MathUtils.clamp(_hit.x, -6.6, 8.3); u.z = THREE.MathUtils.clamp(_hit.z, 4.1, 5.5); }
-}, { passive: true });
-const letGo = (e) => {
-  if (!held || e.pointerId !== held.id) return; const was = held; held = null; renderer.domElement.style.cursor = "";
-  if (!was.up) { if (e.type === "pointerup") sijo.parent.userData.hover.onClick(); return; }
-  sijo.userData.drop(); setTimeout(() => Sound.land(), 330); nextMove = performance.now() + 6000; facing = camera;
-};
-addEventListener("pointerup", letGo); addEventListener("pointercancel", letGo);
-const _gaze = new THREE.Vector3(), _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 }; let arrivedAt = 0;
+const _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 };
 if (!TOUCH) addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = 1 - e.clientY / innerHeight * 2; mouse.at = performance.now(); }, { passive: true });
-function stepSijo(now, dt, t) {
-  if (!sijo) return; const u = sijo.userData, since = arrivedAt ? (now - arrivedAt) / 1000 : 0, still = reduced || STILL, busy = booting || tween || debugCam;
-  if (u.asleep() && since > 1.5) { u.wake(); nextMove = now + 7500; setTimeout(() => { u.wave(); if (sayUntil < performance.now()) say(STOPS[0].say, STOPS[0].go); }, 1100); facing = camera; }
-  if (!arrived && !u.walking() && !u.held) {   // he has got there
-    arrived = true; const q = STOPS[stop]; if (tour <= STOPS.length) { say(q.say, q.go); if (q.wave) u.wave(); } if (!q.wave) setTimeout(() => { if (stop === STOPS.indexOf(q) && !u.walking() && !u.held) u.goTo(u.x, u.z, Math.atan2(camera.position.x - u.x, camera.position.z - u.z) * 0.8); }, 1500); nextMove = now + (tour <= STOPS.length ? 7000 : 12000 + Math.random() * 9000);
-  }
-  if (!still && !busy && !u.asleep() && !held && now > nextMove) { tour++; sendTo((stop + 1) % STOPS.length, now); }
-  // his eyes: on the thing he is showing, then on you; on the pointer when it moves; on what you point at
-  const look = nextMove - now;
-  if (u.walking()) { _gaze.set(Math.sin(sijo.rotation.y), 0, Math.cos(sijo.rotation.y)).multiplyScalar(8).add(sijo.position); _gaze.y += 0.8; }
-  else if (hovered && hovered !== sijo.parent && hovered.getWorldPosition) { hovered.getWorldPosition(_gaze); if (_gaze.lengthSq() < 0.01) _gaze.copy(camera.position); }
-  else if (now - mouse.at < 2500 && since > 4) { _gaze.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize(); _gaze.multiplyScalar(camera.position.distanceTo(sijo.position) * 0.6).add(camera.position); }
-  else if (facing && facing !== camera && look > 4600 && look < 7000) facing.getWorldPosition(_gaze);
-  else _gaze.copy(camera.position);
-  u.update(still ? 1 : Math.min(0.05, dt / 1000), still ? 0 : t, _gaze);
-  const lift = Math.max(0, u.lift); sijoShadow.position.set(u.x, u.gy + 0.025, u.z + 0.1); sijoShadow.material.opacity = 0.62 / (1 + lift * 1.1); sijoShadow.scale.setScalar(SIJO_S * (0.9 + lift * 0.18));
-  const show = now < sayUntil && (camera.aspect > 1 || !coachOn) && !busy && !roomView && !dragging && !held; if (guide.hidden === show) guide.hidden = !show; $("#coach").classList.toggle("quiet", show);
-  if (show) { _lk2.set(0, 2.2, 0); sijo.localToWorld(_lk2).project(camera); const w = guide.offsetWidth / 2 + 10, x = Math.max(w, Math.min(innerWidth - w, (_lk2.x + 1) / 2 * innerWidth)); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 8}px) translate(-50%, -100%)`; }
-}
 async function loadProps() {
   room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.shelf, room3d.tea, room3d.plant);
   for (const [k, home] of Object.entries({ bottle, deskplant: plant, speaker, astro, astrohead: astroHead, piano: keyboard, ped: pedestal, lily })) home.add(room3d[k]); room3d.plant.userData.sway = 1;
@@ -2011,7 +1951,7 @@ function draw(f) {
   if (!lean) return;
   camera.position.copy(_pp); camera.quaternion.copy(_pq); camera.updateMatrixWorld();
 }
-const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(loadSijo), attempt(loadLight), attempt(loadProps)])
+const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(loadLight), attempt(loadProps)])
   .then((r) => r.forEach((x) => x.status === "rejected" && console.warn("Model could not be loaded:", x.reason)));
 // Don't hold the page hostage on a slow connection: after a few seconds the desk opens anyway
 // and any model still downloading appears as soon as it arrives.
@@ -2094,7 +2034,12 @@ setProgress(100, "ready");
 started = true;
 requestAnimationFrame(loop);
 // read-only status for automated checks (.claude/skills/site-qa) and debugging in the console: Desk.state()
-window.Desk = { get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, get sijo() { return sijo; }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
+const pressed = (re) => { let o = null; scene.traverse((x) => { if (!o && x.userData.hover && re.test(x.userData.hover.label || "")) o = x; }); if (STILL) stillUntil = performance.now() + 2500; o?.userData.hover.onClick(); };
+const assist = {   // what the assistant may do in the room (assistant.js)
+  boot, night: () => dayTarget === 1, setNight: (n) => setNight(n), cat: () => petCat(), music: () => pressed(/music|soundbar|song|track|playing/i),
+  wide: (on) => { if (booting || roomView === on) return; setRoomView(on); const v = on ? ROOM : HOME; moveCamera(v.pos, v.target, 1, 900); }
+};
+window.Desk = { assist, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
   boxes: () => Object.fromEntries([["cat", cat], ["folders", projectFiles], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
   game: () => { if (!ball) return null; ball.getWorldPosition(_bw); _bs.copy(_bw).project(camera);
     const r = renderer.domElement.getBoundingClientRect(); _br.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BALL_R).add(_bw).project(camera);
@@ -2136,7 +2081,7 @@ function releaseTextureCopies() {
 }
 function enter(withSound, app) {
   if (entered) return;
-  entered = true; arrivedAt = performance.now();
+  entered = true;
   welcomeHold = false;
   Sound.setMuted(!withSound);          // this click is the gesture that lets the browser start the music
   $("#loader").classList.add("done");
