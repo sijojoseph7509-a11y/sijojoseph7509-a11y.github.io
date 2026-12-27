@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/brand/sj-mark-white.svg">
 <style>
 @font-face { font-family: Mona; src: url(../fonts/gsflex-400-700.woff2) format("woff2"); font-weight: 400 700; }
-:root { --blue:#2F3BEA; --b4:#6E78FF; --lime:#D4FF3A; --bg:#0B0B0F; --tile:#16161C; --inset:#1E1E26; --sep:#2A2A33; --fg:#F4F4F7; --mute:#9A9AA6; --green:#3BD16F; --red:#FF5A5F; }
+:root { --blue:#2F3BEA; --b4:#6E78FF; --deep:#141A66; --lime:#D4FF3A; --bg:#E6EAFE; --tile:#FFFFFF; --inset:#F0F2FD; --sep:#DDE1F6; --fg:#14161A; --mute:#565C66; --green:#1A6E35; --red:#C4242B; }
 * { box-sizing: border-box; margin: 0; }
 body { font-family: Mona, system-ui, sans-serif; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; font-size: 15px; }
 header { display: flex; align-items: center; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--sep); flex-wrap: wrap; }
@@ -68,11 +68,15 @@ aside i { font-style: normal; background: var(--lime); color: var(--bg); border-
 .how li::before { content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); font-size: 13px; font-weight: 600; margin-bottom: 12px; }
 .how b { display: block; margin-bottom: 6px; } .how span { color: var(--mute); font-size: 14px; line-height: 1.45; }
 .note { grid-column: 1 / -1; color: var(--mute); font-size: 13px; text-align: center; }
+.logo, .btn.pri, aside button.on, .how li::before { color: #fff; } .btn.lime { background: var(--blue); border-color: var(--blue); color: #fff; }
+.shell > aside { background: linear-gradient(180deg, var(--deep) 45%, #2832d6); } aside button, aside .hint { color: #fff; } aside button:hover { background: rgba(255,255,255,.12); } aside button.on { background: #fff; color: var(--deep); } aside i { background: var(--blue); color: #fff; }
+.tag.v { background: #EEF0FF; color: #232CB8; } .chip.u { background: #FDF1F1; color: #A31B22; } .kpi, section { border-color: transparent; }
+.kpi span, header p, .hint, .task span, .p span, .people span, .need span, .tag, .chip, .when, .note, section h2 small, .filters button { font-size: 14px; }
 </style>
 </head>
 <body>
 <header>
-  <a class="btn" href="../?open=case:handovo-v4" id="back">← Back to case study</a>
+  <a class="btn" href="/work/handovo-v5/" id="back">← Back to case study</a>
   <div class="logo">H</div>
   <div><h1>City Centre Fashion · demo store</h1><p id="sub">Generated data · resets daily</p></div>
   <div class="sp"></div>

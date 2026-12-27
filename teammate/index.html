@@ -11,7 +11,9 @@
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
 body { font-family: Mona, system-ui, sans-serif; background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; align-items: center; padding: 28px 20px 40px; }
-body.embed { padding-top: 18px; }
+@font-face { font-family: "Noto HV"; src: url(../work/handovo-v5/fonts/noto-sans.woff2) format("woff2"); font-weight: 100 900; }
+body.embed { padding-top: 18px; --bg:#FFFFFF; --tile:#EEF0FF; --sep:#C9CFF3; --fg:#0B0B0F; --mute:#4A4D68; font-family: "Noto HV", system-ui, sans-serif; }   /* inside the case study it wears Handovo's light look */
+body.embed form button { background: #141A66; } body.embed .me { color: #fff; } body.embed .mic.on { color: #0B0B0F; } body.embed .mic.think { background: #141A66; } body.embed button { font-family: inherit; }
 .top { width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--mute); }
 .top a { color: var(--fg); text-decoration: none; border: 1px solid var(--sep); padding: 8px 14px; border-radius: 99px; }
 .top a:hover { border-color: var(--fg); }

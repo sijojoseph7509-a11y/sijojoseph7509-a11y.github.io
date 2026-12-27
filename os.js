@@ -113,7 +113,7 @@
       html: () => `
         <div class="wk-head">
           <div><h1>Selected work</h1>
-          <p class="sub">${S.projects.length} case studies across interaction design, UX, AI product design and branding.</p></div>
+          <p class="sub">${S.projects.length} case studies in AI product design, UX and interaction design.</p></div>
           <div class="work-filter seg" role="group" aria-label="Filter case studies">
             <button class="wf-btn" data-work-filter="all" aria-pressed="true">All</button>
             <button class="wf-btn" data-work-filter="nid" aria-pressed="false">NID</button>
@@ -122,7 +122,7 @@
         </div>
         <div class="works">${S.projects.map((p) => {
           const src = /NID/.test(p.status || "") ? "nid" : "self";
-          const info = `<div class="wc-info"><small>${esc(p.tag)}${p.status ? " · " + esc(p.status) : ""}</small><b>${esc(p.title)}</b><p>${esc(p.summary)}</p>${p.result ? `<p class="wc-result"><span>Result</span>${esc(p.result)}</p>` : ""}<span class="more">${p.case ? "View case study ›" : "Case study coming soon"}</span></div>`;
+          const info = `<span class="wc-info"><b>${esc(p.title)}</b><span>${esc(p.line || p.tag)}</span></span>`;   // v248: the picture does the talking; a name and one line
           if (!p.case) return `<div class="work-card soon" data-src="${src}" style="--c:${esc(p.color)}">${info}</div>`;
           const [f, h] = p.case.coverSlide || p.case.sections[0];   // a project can give its own cover slide (Syntra)
           return `<button class="work-card" data-case="${esc(p.case.slug)}" data-src="${src}" style="--c:${esc(p.color)}" aria-label="Open the ${esc(p.title)} case study">
@@ -532,7 +532,7 @@
     if (instant) { void hl.offsetWidth; hl.style.transition = ""; }
   }
   function show(key, fromHistory) {
-    if (String(key).startsWith("case:")) return openCase(String(key).slice(5));
+    if (String(key).startsWith("case:")) return openCase(String(key).slice(5).replace(/^handovo.*/, "handovo-v5"));
     if (caseSlug && canVT()) return viewTransition(() => showNow(key, fromHistory));
     showNow(key, fromHistory);
   }

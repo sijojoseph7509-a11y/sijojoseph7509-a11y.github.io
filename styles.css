@@ -1323,3 +1323,12 @@ body:has(.os:not([hidden])) .as-btn { width: 58px; } body:has(.os:not([hidden]))
 @media (max-height: 520px) and (min-width: 761px) { .as-btn { width: 54px; } .as-panel { bottom: 0; left: 66px; max-height: calc(100dvh - 32px); } }
 @media (pointer: coarse) and (max-width: 1100px) { .as-draft textarea, .as-draft input { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .as-panel, .as-hello, .as-msg, .as-acts { animation: none; } .as-btn { transition: none; } }
+
+/* ───────── v248: Work cards. Big picture, a name and one line; the first project takes the full width ───────── */
+.works { gap: 34px 24px; align-items: start; }
+.work-card, .work-card:hover, .work-card:focus-visible { display: block; background: none; border-radius: 0; overflow: visible; box-shadow: none; color: inherit; }
+.work-card .wc-img { border-radius: 24px; background: var(--c, #111); box-shadow: 0 26px 50px -24px color-mix(in srgb, var(--c, #111) 60%, transparent); transition: box-shadow .4s; }
+.work-card:hover .wc-img { box-shadow: 0 38px 70px -24px color-mix(in srgb, var(--c, #111) 80%, transparent); }
+.work-card .wc-info { display: flex; flex-flow: row wrap; align-items: baseline; gap: 2px 14px; padding: 16px 4px 0; background: none; color: var(--t1); }
+.work-card .wc-info b { margin: 0; font-size: 22px; } .work-card .wc-info > span { font-size: 15px; line-height: 1.4; color: var(--t2); }
+@media (min-width: 761px) { .works .work-card:first-child { grid-column: 1 / -1; } .works .work-card:first-child .wc-img img { aspect-ratio: 16 / 8.6; object-position: 50% 100%; } .works .work-card:first-child .wc-info b { font-size: 28px; } .works .work-card:first-child .wc-info > span { font-size: 17px; } }

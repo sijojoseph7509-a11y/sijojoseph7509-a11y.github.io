@@ -32,10 +32,25 @@ window.SITE = {
     "Away from the desk it's video games, football and long bike rides, with a playlist of phonk, Malayalam and Hindi songs. Shea, my cat, is usually close by."
   ],
 
-  // Featured work (v241: Syntra, Handovo, Altogether; Carekin and Ekmaati taken off the list, their files stay in work/) (v154: Handovo first, the strongest proof for product and AI roles) — case studies exported from Figma (Syntra Documentation, Carekin Final, ekmaati final; Handovo rendered from tools/handovo/case.html).
+  // Featured work (v248: Handovo, Altogether, Syntra; Carekin and Ekmaati taken off the list, their files stay in work/) (v154: Handovo first, the strongest proof for product and AI roles) — case studies exported from Figma (Syntra Documentation, Carekin Final, ekmaati final; Handovo rendered from tools/handovo/case.html).
   // `case.sections` are images in work/<slug>/; `color` tints the card while the cover loads.
   projects: [
+    { title: "Handovo", tag: "AI Agent Design \u00b7 Product UX", color: "#2F3BEA", status: "Self-initiated project", url: "#",
+      line: "An AI teammate that runs a store's day. A person makes every decision that matters.",
+      result: "0 unsafe actions across 8,019 safety runs and 93 live AI cases",
+      summary: "An AI teammate that turns one goal into tasks on every staff phone, follows up, and brings back only what a person must decide.",
+      case: { slug: "handovo-v5", page: "work/handovo-v5/", coverSlide: ["fx/cover-slide.webp", 900], sections: [   // v248: the case study is its own page; source in Design Portfolio/portfolio/handovo/case-study/
+        ["fx/cover-slide.webp", 900, "Handovo: an AI teammate that runs a store's day. iPhones with the manager's list and staff tasks, beside the logo in glass."]
+      ] } },
+    { title: "Altogether", tag: "Product Design \u00b7 UX / UI", color: "#08090A", status: "Self-initiated project", url: "#",
+      line: "For flatmates who hate asking each other for money.",
+      result: "8 of 9 flatmates avoid asking for money they're owed",
+      summary: "An app for flatmates who share bills and chores, and would rather not ask each other for money. Survey, sketches, brand, the full app design and the first working build.",
+      case: { slug: "fairshare", page: "work/fairshare/", coverSlide: ["fx/cover-slide.webp", 900], sections: [   // v244: the case study is its own page (work/fairshare/index.html); only the cover is used here
+        ["fx/cover-slide.webp", 900, "Altogether, with Alto, its mascot: an app for flatmates who would rather not ask each other for money."]
+      ] } },
     { title: "Syntra", tag: "Interaction Design · Phygital Retail", color: "#F3E7D8", status: "Retail Tech, NID", url: "#",
+      line: "A perfume finder you play like an instrument, then step inside in VR.",
       result: "66 tickets printed for visitors in one day at our exhibit",
       summary: "Step inside a perfume in VR, then take it home on a ticket that comes alive in AR. An interactive perfume finder for ZARA you play with a knob and three sliders.",
       case: { slug: "syntra", reel: 20, reelBg: "#F5E8D6", glance: ["glance.webp", 772, "At a glance: what we built (a working kiosk with a knob and three sliders on an ESP32, nine 360-degree worlds on a Meta Quest 3, thermal tickets that come alive in AR), what happened when people used it (66 tickets printed at our exhibit on 30 September 2026) and the three things we changed after watching visitors. Team of three; my part was the interaction and screens, the nine VR worlds, and the ticket and its AR."], cover: "fx/card.webp", coverSlide: ["fx/cover-slide.webp", 900], fx: "syntra-fx.js", stills: [1, 2, 8, 9, 10, 11, 15], sections: [
@@ -68,42 +83,7 @@ window.SITE = {
         ["14.webp", 2046, "A scent found, felt and kept: the printed Syntra Manual in eight steps and the kiosk in use at our exhibit."],
         ["k-tools.webp", 717, "How I made it, with my team and with AI: a team of three, my parts the interaction and screens, the nine VR worlds and the ticket with its AR; Arduino IDE on an ESP32 for the knob, sliders and button; Unity for the Meta Quest 3 worlds; AI to help write the ESP32 and app code and to make images and ticket drawings; Figma for screens, the manual and this documentation."],
         ["15.webp", 542, "What we carry forward: what worked, what we'd do next, the team (Utsav Sharma, Sijo Joseph, Rajat Chaple), my part and the tools. Photo and licence credits, and a note that ZARA is not affiliated."]
-      ] } },
-    { title: "Handovo", tag: "AI Agent Design \u00b7 Product UX", color: "#2F3BEA", status: "Updated case study, Dec 2026", url: "#",
-      result: "0 unsafe actions across 8,019 safety runs and 93 live AI cases",
-      summary: "The updated Handovo: an AI agent that turns one goal into tasks on every staff phone, follows up, and brings back only what a person must decide. Rules, trust, edge cases and proof.",
-      case: { slug: "handovo-v5", coverSlide: ["fx/cover-slide.webp", 900], fx: "case-fx.js", fxOpts: { reveal: "none", accent: "#2F3BEA", videos: [], hrefs: [[2, 120, 619, 353, 60, "store/?v=240", "Open the live store dashboard (new tab)"]], embeds: [[2, 604, 110, 716, 720, "teammate/?embed", "Talk to Handovo, the AI teammate"]] }, sections: [   // v242: rendered from tools/handovo/case-linear.html (old page kept in work/handovo-v4)
-        ["01.webp", 1320, "An AI teammate that runs a store's day. The manager only makes the decisions."],
-        ["02.webp", 519, "Overview: product designer (strategy, UX/UI, AI behaviour, engineering, testing); manager control room and staff phone app; 0 unsafe actions in 8,019 safety runs and 93 live AI cases. The agent may never act past the manager's limit. That one rule shaped every screen."],
-        ["03.webp", 940, "Talk to Handovo: tap the mic and give the floor a task. The AI teammate hands each one to the right person in a demo store and talks back."],
-        ["04.webp", 702, "I saw it every day as a visual merchandiser. The plan never reached the whole floor."],
-        ["05.webp", 818, "Was it just my stores? Every country that measures it finds the same gap."],
-        ["06.webp", 854, "Four methods, four questions. And three people who showed me the floor."],
-        ["07.webp", 1601, "This is how a store runs today. One group chat, for everything."],
-        ["08.webp", 986, "Seven kinds of message. Each one needs a different owner."],
-        ["09.webp", 566, "Four people, one store. Composites of who I met, names changed."],
-        ["10.webp", 1107, "The day leaks at every hand-off. Not in the work itself."],
-        ["11.webp", 899, "Stores already have tools. None of them runs the day."],
-        ["12.webp", 954, "Six calls, and what each one cost. The easy option was always on the table."],
-        ["13.webp", 486, "Four rules for an agent on a shop floor. Every screen had to pass all four."],
-        ["14.webp", 886, "How one staff message finds the right person. A discount request, start to finish."],
-        ["15.webp", 971, "Nine rules, each with a starting setting. A manager trusts reminders long before discounts."],
-        ["16.webp", 1661, "One goal in the morning. Eight tasks on the right phones."],
-        ["17.webp", 1542, "Only what is hers reaches her. Every card says why it came."],
-        ["18.webp", 526, "Five moments where an AI product earns trust. Or loses it."],
-        ["19.webp", 993, "An app for everyone else on the floor. Four languages, one-word replies."],
-        ["20.webp", 843, "When the day doesn't follow the script. Every case has a plan."],
-        ["21.webp", 855, "A working build, sized for a real store. 15 people, 1,500 products."],
-        ["22.webp", 794, "I tried to make it break its own rules. Code graded every case."],
-        ["23.webp", 801, "What would prove it in a store. Targets for a four-week pilot, not results."],
-        ["24.webp", 688, "The hard part wasn't the AI. It was deciding what it must never do."]
-      ] } },
-    { title: "Altogether", tag: "Product Design \u00b7 UX / UI", color: "#08090A", status: "Self-initiated project", url: "#",
-      result: "8 of 9 flatmates avoid asking for money they're owed",
-      summary: "An app for flatmates who share bills and chores, and would rather not ask each other for money. Survey, sketches, brand, the full app design and the first working build.",
-      case: { slug: "fairshare", page: "work/fairshare/", coverSlide: ["fx/cover-slide.webp", 900], sections: [   // v244: the case study is its own page (work/fairshare/index.html); only the cover is used here
-        ["fx/cover-slide.webp", 900, "Altogether, with Alto, its mascot: an app for flatmates who would rather not ask each other for money."]
-      ] } },
+      ] } }
   ],
 
   // AI Lab (v148): things he designed and built himself, and how. Facts for Syntra come from its case study (work/syntra,
