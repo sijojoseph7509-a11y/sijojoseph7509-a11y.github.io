@@ -1,4 +1,4 @@
-# The things that make the room lived in: a tall floor plant, a wall shelf, books, a glass of tea. blender -b -P props.py -- <out.glb>
+# The things that make the room lived in: a tall floor plant, notebooks, a phone, a glass of tea. blender -b -P props.py -- <out.glb>
 # Written in the page's own axes (x right, y up, z towards you; 1 unit = 5 cm). Mesh names say which material the page gives them.
 import bpy, bmesh, sys, math, random; from mathutils import Vector, Matrix
 OUT = sys.argv[sys.argv.index('--') + 1]; bpy.ops.wm.read_factory_settings(use_empty=True); R = random.Random(11); G = {}
@@ -49,23 +49,6 @@ for st, (dx, dz, H) in enumerate(((.25, .1, 15.6), (-.9, .5, 13.2), (.8, -.6, 11
         t = .22 + .78 * i / (n - 1); q = t * 12; k = min(11, int(q)); p = Vector(pts[k]).lerp(Vector(pts[k + 1]), q - k); a = a0 + i * 2.4; el = .15 + .95 * t ** 2; d = Vector((math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))); pe = p + d * (.35 + .25 * R.random())
         tube('plant__stem', [tuple(p), tuple(pe)], .045, .035, 6); big = 1 - .45 * t if i < n - 1 else .5
         leaf('plant__leaf', tuple(pe), d, (3.0 + R.random() * .8) * big, (.82 + R.random() * .2) * big, .20 + .30 * R.random(), R.uniform(-.35, .35))
-# shelf on the back wall
-W = -3.72; sx0, sx1, sy = 5.6, 11.6, 10.4
-box('shelf__wood', ((sx0 + sx1) / 2, sy, W + 1.45), (sx1 - sx0, .26, 2.9), bev=.05)
-for x in (sx0 + .8, sx1 - .8): tube('shelf__metal', [(x, sy - 1.5, W + .05), (x, sy - .14, W + .05)], .07, .07); tube('shelf__metal', [(x, sy - 1.45, W + .07), (x, sy - .2, W + 2.3)], .06, .06)
-x = sx0 + .35
-for i, (w, h, d, c) in enumerate(((.38, 2.5, 1.8, 'a'), (.55, 2.8, 2.0, 'b'), (.30, 2.35, 1.7, 'c'), (.46, 2.65, 1.9, 'd'), (.34, 2.2, 1.6, 'a'), (.50, 2.7, 1.95, 'c'))):
-    lean = -.16 if i == 5 else 0; ox = .22 if lean else 0
-    for key, sw, sh, sd, oz in (('book' + c, w, h, d, 0), ('bookp', w * .78, h * .955, d * .97, .06)): box(f'shelf__{key}', (x + w / 2 + ox, sy + .13 + h / 2 + .02, W + .35 + d / 2 + oz * 0 + (.05 if key == 'bookp' else 0)), (sw, sh, sd), (0, 0, lean), .02 if key == 'bookp' else .035)
-    x += w + .03
-# trailing plant on the shelf
-cx, cz = sx1 - 1.25, W + 1.45; lathe('shelf__pot', [(.01, 0), (.55, 0), (.62, .06), (.78, 1.12), (.80, 1.2), (.74, 1.24), (.68, 1.1), (.01, 1.05)], (cx, sy + .13, cz), 48, 26)
-for v in range(13):
-    a = v * 2.4; out = .75 + R.random() * .35; dn = 1.0 + R.random() * 3.6 if math.sin(a) > -.15 else .5; pts = []
-    for i in range(15): t = i / 14; r = out * min(1, t * 2.6) + .12 * math.sin(t * 6 + v); up = .55 * math.sin(min(1, t * 2.4) * math.pi * .55); z = max(W + .15, cz + math.sin(a) * r * 1.45); pts.append((cx + math.cos(a) * r, sy + 1.25 + up - dn * max(0, t - .3) ** 1.15 * 1.35, z))
-    if dn < .6: pts = [(p[0], max(p[1], sy + 1.1), p[2]) for p in pts]
-    tube('shelf__stem', pts, .03, .018, 5)
-    for i in range(2, 15): b = a + (1 if i % 2 else -1) * 1.1 + R.uniform(-.4, .4); s = .42 + R.random() * .24; leaf('shelf__leaf', pts[i], (math.cos(b), .1 - .5 * (i / 14), abs(math.sin(b)) * .8 + .25), s, s * .42, .35, R.uniform(-.4, .4), .18, 6, 4, .01)
 # a glass of tea on a coaster
 gx, gz = -4.92, 1.75; lathe('tea__cork', [(.01, .0), (.52, .0), (.54, .03), (.54, .07), (.52, .09), (.01, .09)], (gx, .012, gz), 48)
 lathe('tea__glass', [(.01, .10), (.30, .10), (.33, .14), (.345, .5), (.43, 1.28), (.45, 1.34), (.425, 1.35), (.405, 1.28), (.315, .5), (.30, .22), (.01, .20)], (gx, .012, gz), 64, 12); lathe('tea__tea', [(.01, .215), (.292, .225), (.306, .5), (.378, 1.10), (.36, 1.115), (.01, 1.105)], (gx, .012, gz), 48)
@@ -229,6 +212,53 @@ for i in range(5):
     cx, cz = c * 6.25, s * 6.25; tube('chairbase__chrome', [(cx, 1.7, cz), (cx, 1.0, cz)], .12, .12, 10); g = a + .9 * math.sin(i * 2.3)
     for w in (-1, 1): X, Z = cx + math.cos(g) * .32 * w, cz + math.sin(g) * .32 * w; whl = lathe('chairbase__rubber', [(.01, -.17), (.44, -.17), (.53, -.11), (.56, 0), (.53, .11), (.44, .17), (.01, .17)], O, 32, 35); whl.matrix_world = Matrix.Translation(B((X, .56, Z))) @ Matrix.Rotation(-g, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y')
     box('chairbase__plastic', (cx, .95, cz), (.95, .5, .62), (0, -g, 0), .16)
+# ── the small things on the desk ──
+def turn(c, ry, p): return (c[0] + p[0] * math.cos(ry) + p[2] * math.sin(ry), c[1] + p[1], c[2] - p[0] * math.sin(ry) + p[2] * math.cos(ry))
+def slab(key, c, s, ry=0): x, y, z = (q / 2 for q in s); return put(key, [turn(c, ry, (a, b, d)) for a in (-x, x) for b in (-y, y) for d in (-z, z)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], False)
+def book(cover, c, w, t, d, ry, sheets):   # two boards, a rounded spine, a block of pages that never line up perfectly
+    b = .05
+    for s in (-1, 1): box(cover, turn(c, ry, (0, s * (t - b) / 2, 0)), (w, b, d), (0, ry, 0), .02)
+    vs, fs = [], []
+    for z in (-d / 2 + .005, d / 2 - .005):
+        for r in (t / 2 - .002, t / 2 - b):
+            for k in range(11): a = math.pi / 2 + k / 10 * math.pi; vs.append(turn(c, ry, (-w / 2 + .03 + math.cos(a) * r * .55, math.sin(a) * r, z)))
+    for k in range(10): fs += [(k, k + 1, k + 23, k + 22), (k + 11, k + 33, k + 34, k + 12), (k, k + 11, k + 12, k + 1), (k + 22, k + 23, k + 34, k + 33)]
+    put(cover, vs, fs); h = t - 2 * b
+    for i in range(sheets): slab('books__page', turn(c, ry, (-.02 + R.uniform(-.008, .012), -h / 2 + h * (i + .5) / sheets, R.uniform(-.01, .01))), (w - .10, h / sheets * .86, d - .10), ry + R.uniform(-.004, .004))
+book('books__cloth', (0, .15, 0), 1.9, .30, 1.4, .06, 15); hc, hr = (0, .415, 0), -.12; book('books__linen', hc, 1.75, .21, 1.3, hr, 11)
+for p, s in (((.68, .118, 0), (.07, .016, 1.33)), ((.68, -.118, 0), (.07, .016, 1.33)), ((.68, 0, .662), (.07, .25, .016)), ((.68, 0, -.662), (.07, .25, .016))): box('books__elastic', turn(hc, hr, p), s, (0, hr, 0), .007)
+rb = [turn(hc, hr, (-.42 + .03 * math.sin(k * .9), .01 - .30 * (k / 10) ** 2.2, .60 + .26 * k / 10)) for k in range(11)]
+put('books__ribbon', [(p[0] + s * .035, p[1], p[2]) for p in rb for s in (-1, 1)], [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(10)])
+def rod(key, x0, x1, r0, r1, n, smooth=True): put(key, [turn((0, .565, 0), hr + .06, (x, (r0, r1)[i] * math.sin(j / n * 6.2832), -.5 + (r0, r1)[i] * math.cos(j / n * 6.2832))) for i, x in enumerate((x0, x1)) for j in range(n)], [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)] + [tuple(range(n)), tuple(range(n, 2 * n))], smooth)
+rod('books__paint', -.02, 1.02, .042, .042, 6, False); rod('books__cwood', -.02, -.14, .040, .012, 24); rod('books__lead', -.14, -.175, .012, .002, 16); rod('books__rubber', 1.12, 1.19, .038, .036, 24)
+for k in range(5): rod('books__metal', 1.02 + k * .02, 1.04 + k * .02, .043 if k % 2 else .039, .039 if k % 2 else .043, 24)
+# a switch board: a frame, four rockers (one is on), a socket with three round holes
+box('sw__plate', (0, 0, .07), (4.2, 2.1, .14), bev=.05); box('sw__plate', (0, 0, .13), (3.86, 1.76, .06), bev=.02)
+for k in range(4):
+    x = -1.59 + k * .557; box('sw__dark', (x, 0, .145), (.50, 1.28, .05), bev=.01); box('sw__rocker', (x, 0, .185), (.455, 1.23, .09), ((.075 if k == 1 else -.075), 0, 0), .025); box('sw__red' if k == 1 else 'sw__dark', (x, .42, .231 + (.0318 if k == 1 else -.0318) ), (.12, .05, .02), ((.075 if k == 1 else -.075), 0, 0), .006)
+torus('sw__plate', (1.14, 0, .16), .56, .035, 'z'); box('sw__dark', (.33 + .28, 0, .150), (.02, 1.4, .03), bev=.004)
+for x, y in ((.95, -.15), (1.33, -.15), (1.14, .22)): torus('sw__dark', (x, y, .155), .05, .035, 'z', 24, 8)
+for x in (-1.98, 1.98): ell('sw__rocker', (x, 0, .15), (.055, .055, .025), 20, 10)
+# an old keyboard in the cubby, and a small charger
+def key(k, c, w, d, h=.12): put(k, [(c[0] + sx * (w / 2 - i * .03), c[1] + i * h, c[2] + sz * (d / 2 - i * .028) - i * .008) for i in (0, 1) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], False)
+box('kb__body', (0, .11, 0), (4.6, .20, 1.72), bev=.06); box('kb__dark', (0, .205, 0), (4.36, .03, 1.48), bev=.01); u = 4.30 / 15
+for r, row in enumerate(((1,) * 13 + (2,), (1.5,) + (1,) * 12 + (1.5,), (1.75,) + (1,) * 11 + (2.25,), (2.25,) + (1,) * 10 + (2.75,), (1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25))):
+    x = -2.15
+    for i, w in enumerate(row): mod = w != 1 and w < 6; key('kb__accent' if (r, i) in ((0, 0), (2, 12)) else 'kb__mod' if mod else 'kb__key', (x + w * u / 2, .215, -.58 + r * .29), w * u - .025, .265); x += w * u
+box('kb__white', (3.0, .40, .4), (.8, .8, .8), (0, .35, 0), .15); box('kb__dark', turn((3.0, .40, .4), .35, (0, 0, .40)), (.26, .08, .02), (0, .35, 0), .008)
+tube('kb__white', [turn((3.0, .40, .4), .35, p) for p in ((0, 0, .40), (0, 0, .62), (.02, -.12, .84), (.1, -.33, 1.0), (.4, -.37, 1.05), (.75, -.37, .8), (.8, -.37, .3), (.72, -.37, -.6))], .035, .035, 8)
+# the phone: a metal band with round corners, black glass on top, buttons, the thin lines of the aerial
+def plate(k, w, l, rc, rings, smooth=True):   # rings: (inset, height), from the bottom to the top
+    n, vs = 10, []
+    for ins, y in rings:
+        for cx, cz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+            for i in range(n + 1): a = math.radians(a0 + 90 * i / n); rr = rc - ins; vs.append((cx * (w / 2 - rc) + math.cos(a) * rr, y, cz * (l / 2 - rc) + math.sin(a) * rr))
+    m = 4 * (n + 1); fs = [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(len(rings) - 1) for i in range(m)] + [tuple(range(m)), tuple(range((len(rings) - 1) * m, len(rings) * m))]; return put(k, vs, fs, smooth)
+e = .055; plate('phone__metal', 1.43, 2.95, .26, [(.05, 0)] + [(e * (1 - math.sin(a)), e * (1 - math.cos(a))) for a in [math.radians(x) for x in (30, 60, 90)]] + [(e * (1 - math.cos(a)), .16 - e + e * math.sin(a)) for a in [math.radians(x) for x in (0, 30, 60, 90)]])
+plate('phone__black', 1.36, 2.88, .225, [(0, .150), (0, .164), (.008, .170), (.02, .172)])
+for z, l in ((-.75, .17), (-.42, .30), (-.06, .30)): box('phone__metal', (-.722, .08, z), (.03, .05, l), bev=.012)
+box('phone__metal', (.722, .08, -.35), (.03, .05, .45), bev=.012)
+for x, z in ((.716, -1.05), (.716, 1.05), (-.716, -1.05), (-.716, 1.05)): box('phone__line', (x, .08, z), (.004, .105, .025), bev=.001)
 keep = []
 for o in bpy.data.objects: o.hide_render = True
 for key, obs in G.items():

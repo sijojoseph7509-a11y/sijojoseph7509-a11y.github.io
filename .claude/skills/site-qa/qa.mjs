@@ -113,7 +113,7 @@ for (const mobile of [false, true]) {
     const home = await p.evaluate((side) => Desk.offscreen().filter((l) => !/Kick|Keepy|Take a seat|tall plant|Chai/.test(l) && !new RegExp(side).test(l)), SIDE.source);   // close-up: ball + wall lettering may be out of frame
     expect(home.length === 0, "off-screen in the desk close-up: " + home.join(", "));
     await p.click("#zoomBtn"); await sleep(1400);
-    const room = await p.evaluate((side) => Desk.offscreen().filter((l) => !new RegExp(side).test(l)), SIDE.source);
+    const room = (await p.evaluate((side) => Desk.offscreen().filter((l) => !new RegExp(side).test(l)), SIDE.source)).filter((l) => !mobile || !/Take a seat|tall plant/.test(l));   // a narrow phone sees the desk; the chair and the floor plant are a drag away
     expect(room.length === 0, "off-screen in the room view: " + room.join(", "));
     await p.click("#zoomBtn"); await sleep(1300);
     expect(!(await p.evaluate(() => Desk.state().room)), "zoom button did not come back to the desk"); await p.ctx.close();
@@ -191,7 +191,7 @@ await check("Window: day ↔ night switch changes the room's light and back", as
 });
 
 await check("Laptop pointer fades out while the view is dragged, comes back when still", async () => {
-  const p = await page(); await p.goto(BASE + "?qa=" + Date.now()); await ready(p); await sleep(900);
+  const p = await page(); await p.goto(BASE + "?qa=" + Date.now()); await ready(p); await sleep(2800);   // the arrival takes 3.6 s
   const op = () => p.$eval("#coach", (c) => +getComputedStyle(c).opacity);
   expect(await op() > 0.9, "pointer not visible at rest");
   await p.mouse.move(700, 450); await p.mouse.down();

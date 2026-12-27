@@ -7,7 +7,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
   const count = (n) => { try { window.SJT && window.SJT.event("assistant-" + n); } catch (_) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/m-${n}.webp`; i.alt = ""; i.width = 650; i.height = 651; i.draggable = false; return i; };
+  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
   const face = () => { const f = el("span", "as-face"), eyes = el("span", "mc-eyes"); eyes.append(el("i"), el("i")); f.append(img("as-open", "awake"), eyes, img("as-shut", "closed")); return f; };
 
   /* ── what it knows ── */
@@ -213,7 +213,7 @@
   function arrive() {
     if (here) return; here = true; root.hidden = false;
     const big = document.getElementById("mascot"), a = big && big.getBoundingClientRect(), b = btn.getBoundingClientRect();
-    if (!calm && a && a.width > 40 && btn.animate) btn.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.3, .9, .25, 1)" });
+    if (!calm && a && a.width > 40 && btn.animate) btn.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})`, offset: 0 }, { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2 - 14}px) scale(${a.width / b.width * 1.03})`, offset: 0.24, easing: "cubic-bezier(.5, 0, .2, 1)" }, { transform: "none", offset: 1 }], { duration: 1300, easing: "ease-out" }), root.classList.add("fly"), setTimeout(() => root.classList.remove("fly"), 1300);
     setTimeout(() => { if (panel.hidden && !osOpen()) { hello.hidden = false; setTimeout(() => (hello.hidden = true), 9000); } }, calm ? 600 : 2600);
   }
   if (loader) { const see = () => { if (loader.classList.contains("done")) { mo.disconnect(); arrive(); } }, mo = new MutationObserver(see); mo.observe(loader, { attributes: true, attributeFilter: ["class"] }); see(); } else arrive();

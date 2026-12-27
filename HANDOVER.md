@@ -712,7 +712,7 @@ Claude Code keeps notes in `~/.claude/projects/<this-project>/memory/`:
 
 ### v155: new photo (IMG_7101, the NID amphitheatre steps)
 - `assets/wallpaper.jpg` (2200 px): the Mac desktop (`--wall-pos 46% 30%`, phones 47% 30%) and the laptop screen on the desk (`WALL_FOCUS [1, 0.3]`, the "Hi, I'm Sijo" panel narrowed to 360 px at the right so he stays clear of it).
-- `assets/card-photo.jpg` (1000 × 1418, head to hands): the profile card on the wall. `assets/profile.jpg` feeds the About portrait (v156: IMG_7035, studio, 1200 × 1500, head to above the knees).
+- `assets/profile.jpg` feeds the About portrait (studio, 1200 × 1500). The profile card on the wall was removed on 27 Dec 2026.
 - `assets/away.jpg`: the previous wallpaper, kept for About's "Away from the desk" tile.
 
 ### v157: window view
@@ -1262,3 +1262,10 @@ New sections in tools/handovo/case.html (all `data-new="…"`, 38 → 43 section
 - os.js: a `?open=case:` link to a page-style case study replaces the address, so Back doesn't loop. site-qa knows page-style case studies.
 - tools/fairshare/ belongs to the old layout.
 - v245: Altogether page: numbers on the cover, whole "g", sprayed lists instead of thin-line tables, more motion (tap Alto, mood changes, the two halves join). New card cover and og.jpg.
+
+## 27 Dec 2026 (late night): the room up close, the assistant, the arrival (NOT PUBLISHED: branch `desk-life`)
+- **Assistant** (`assistant.js`): the mascot head at the bottom left. Answers from a fixed set of facts on the page; no server and no AI model, nothing is sent. Its head has no pencil (`assets/mascot/a-*.webp`, from `portfolio/mascot/web_agent.py`); the loading page keeps the pencil head.
+- **Arrival** (`enter()`, `stepArrival()` in main.js): the head leaves the loading page and flies to its corner, the room starts dim, the lamp catches with two soft stutters, the laptop wakes, the camera comes in low past the plant (3.6 s). Any click or key lights the room at once. Reduced motion, shared links and "skip" use the plain fly-in.
+- **Objects**: `tools/room-bake/props.py` now also makes the notebooks, pencil, phone body, switch board, cubby keyboard and charger. In main.js: laptop keys with a real layout and backlit letters, folders cut in one piece with their tabs, stitched desk mat, rolled-paper poster, cotton curtains, window sill and handle, bulb holder, darker rug.
+- **Removed**: bookshelf, wall photo, the figure on the desk.
+- After moving or removing anything big, bake the light again: `dump.mjs` then `bake.py` (about 30 min) then `atlas.py`.

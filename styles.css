@@ -52,6 +52,7 @@ button { font: inherit; color: inherit; }
 .hud-left { left: calc(20px + env(safe-area-inset-left)); } .hud-right { right: calc(20px + env(safe-area-inset-right)); }
 .hud.muted #soundWaves { display: none; }
 body { transition: background-color .7s var(--ease); }
+.vignette { max-width: none !important; }
 .vignette, .hud, .hint { transition: background .7s var(--ease), color .7s var(--ease), box-shadow .7s var(--ease);   max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
 }
 .hint {
@@ -1272,6 +1273,8 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .loader.ready { clip-path: circle(150% at 50% 38%); transition: clip-path .8s cubic-bezier(.7, 0, .3, 1), opacity .2s linear .7s; }
 .loader.done, .loader.ready.done { clip-path: circle(0% at 50% 38%); }
 .loader.ready.done .loader-inner { transform: none; opacity: 1; }
+.loader.ready.done .loader-inner > * { opacity: 0 !important; animation: none; transition: opacity .16s linear; } .loader.ready.done .mascot { transition: opacity .01s linear .05s; }   /* he leaves the page himself: the assistant's head takes over in the same place and flies to its corner */
+.assist.fly { z-index: 9999; pointer-events: none; }
 @media (max-height: 520px) and (min-aspect-ratio: 1) {   /* a phone on its side: him on the left, the rest beside him */
   .loader .loader-inner, .loader.ready .loader-inner { grid-template-columns: auto auto; column-gap: 40px; width: auto; align-content: center; }
   .loader .mascot { grid-area: 1 / 1 / 6 / 2; width: 66vh; margin: 0; align-self: center; }
@@ -1285,7 +1288,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .assist[hidden], .assist [hidden] { display: none !important; }
 .as-face { position: relative; display: block; width: 100%; aspect-ratio: 650 / 651; --ex: 0; --ey: 0; }
 .as-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.as-face .mc-eyes { opacity: 1; } .as-face .as-shut { opacity: 0; }
+.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp"); mask-image: url("assets/mascot/a-eyes.webp"); } .as-face .as-shut { opacity: 0; }
 .assist.blink .as-shut { opacity: 1; } .assist.blink .mc-eyes { opacity: 0; }
 .as-btn { position: relative; display: block; width: 78px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 60%; transition: scale .35s var(--spring), rotate .35s var(--spring); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); -webkit-tap-highlight-color: transparent; }
 .as-btn:hover { scale: 1.08; rotate: -4deg; } .as-btn:active { scale: .95; }

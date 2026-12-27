@@ -1,4 +1,4 @@
-# Bakes the light that falls on the walls, floor, ceiling and desk top. blender -b -P bake.py -- <room.json> <outdir> <samples> [px]
+# Bakes the light that falls on the walls, floor, ceiling and desk top. blender -b -P bake.py -- <room.json> <outdir> <samples> [px] [only,these,surfaces]
 import bpy, json, sys, os, math, numpy as np
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT, SPP = a[0], a[1], int(a[2]); PX = int(a[3]) if len(a) > 3 else 640; os.makedirs(OUT, exist_ok=True)
@@ -45,8 +45,9 @@ sun = light('SUN', (0, 60, 0), 30, (1, .88, .7), angle=rad if (rad := math.radia
 scr = light('AREA', (-.83, 2.4, -1.35), 260, (.75, .8, 1), shape='RECTANGLE', size=5.6, size_y=3.4); scr.rotation_euler = Vector(B(.08, .15, 1)).to_track_quat('-Z', 'Y').to_euler()
 sky = light('AREA', (X1 + 1.5, (WIN[2] + WIN[3]) / 2, (WIN[0] + WIN[1]) / 2), 60000, (.86, .93, 1), shape='RECTANGLE', size=26, size_y=34); sky.rotation_euler = Vector(B(-1, -.12, 0)).to_track_quat('-Z', 'Y').to_euler()
 L = {'lamp': lamp, 'sun': sun, 'screen': scr, 'sky': sky}
-sc.render.bake.margin = 6; res = {}
+sc.render.bake.margin = 6; ONLY = a[4].split(',') if len(a) > 4 else list(T); res = dict(np.load(OUT + '/layers.npz')) if len(a) > 4 else {}
 for n, ob in T.items():
+    if n not in ONLY: continue
     im = bpy.data.images.new(n, PX, PX, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; m = ob.data.materials[0].copy(); ob.data.materials[0] = m; nd = m.node_tree.nodes.new('ShaderNodeTexImage'); nd.image = im; m.node_tree.nodes.active = nd
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     for k, li in L.items():
