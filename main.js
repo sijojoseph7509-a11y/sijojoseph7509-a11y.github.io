@@ -42,7 +42,7 @@ function fetchAsset(url) {   // one download per file; a failed download is forg
 const BUILD = new URL(import.meta.url).searchParams.get("v") || "dev";
 const asset = (u) => `${u}?v=${BUILD}`;
 const MODEL = {
-  shea: asset("models/cat/shea.glb"), catDiffuse: asset("models/cat/cat_diffuse.jpg"), catBump: asset("models/cat/cat_bump.jpg"),
+  shea: asset("models/cat/shea.glb"), coat: asset("models/cat/shea-fur.glb"), catDiffuse: asset("models/cat/cat_diffuse.jpg"), catBump: asset("models/cat/cat_bump.jpg"),
   sijo: asset("models/mascot/desk.glb"), props: asset("models/room/props.glb"),
   ball: asset("models/football/football.glb"), ballColor: asset("models/football/color.jpg"), ballNormal: asset("models/football/normal.jpg"), ballARM: asset("models/football/arm.jpg")
 };
@@ -883,51 +883,12 @@ interactive(phone, "New message · say hello", () => { Sound.click(); boot("cont
 
 // 2d. Things from Sijo's real desk: plant in a mango-yellow pot, green water bottle
 const plant = new THREE.Group();
-const pot2 = mesh(new THREE.CylinderGeometry(0.95, 0.75, 2.0, 32), mat(0xffb21a, { roughness: 0.45, clearcoat: 0.4 }));   // mango yellow, ≈11 cm
-pot2.position.y = 1.0;
-const soil2 = mesh(new THREE.CylinderGeometry(0.89, 0.89, 0.05, 24), mat(0x3b2a20, { roughness: 1 }));
-soil2.position.y = 1.9;
-plant.add(pot2, soil2);
-const leafGeo = (() => {   // pointed oval leaf with a curved midrib and a slight V fold, ≈1 unit long
-  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(0.34, 0.12, 0.36, 0.72, 0, 1); sh.bezierCurveTo(-0.36, 0.72, -0.34, 0.12, 0, 0);
-  const g = new THREE.ShapeGeometry(sh, 14), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x, y, Math.abs(x) * 0.28 - 0.18 * y * y); }
-  g.computeVertexNormals(); return g;
-})();
-const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x2f6b34, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3, side: THREE.DoubleSide }), stemMat = mat(0x5b6b3a, { roughness: 0.7 });
-const leafNew = new THREE.MeshPhysicalMaterial({ color: 0x5a9a48, roughness: 0.4, clearcoat: 0.4, side: THREE.DoubleSide });
-for (let k = 0; k < 3; k++) {   // three stems, leaves alternating up each stem, newest (lighter, smaller) at the top
-  const stemH = 2.6 + k * 0.7, lean = 0.12 + k * 0.05, a0 = [0.5, 1.6, 2.7][k];   // all lean towards the room
-  const stem = mesh(new THREE.CylinderGeometry(0.045, 0.06, stemH, 6), stemMat);
-  stem.position.set(Math.cos(a0) * 0.25, 1.9 + stemH / 2, Math.sin(a0) * 0.25); stem.rotation.set(Math.sin(a0) * lean, 0, -Math.cos(a0) * lean);
-  plant.add(stem);
-  const n = 4 + k;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 1) / (n + 0.5), a = Math.PI / 2 - a0 + Math.PI + (i % 2 ? 0.9 : -0.9) + Math.sin(i * 2.3) * 0.35, top = i === n - 1;
-    const leaf = mesh(leafGeo, top ? leafNew : leafMat);
-    const sc = (top ? 0.8 : 1.15 + 0.35 * Math.sin(i * 1.7)) * (1.1 - t * 0.25);
-    leaf.scale.set(sc * 1.25, sc * 1.6, sc);
-    leaf.position.set(Math.cos(a0) * (0.25 + lean * stemH * t) , 1.9 + stemH * t, Math.sin(a0) * (0.25 + lean * stemH * t));
-    leaf.rotation.set(-(top ? 0.35 : 0.9 + 0.25 * Math.sin(i)), a, 0, "YXZ");
-    plant.add(leaf);
-  }
-}
+// the shapes of the plant, bottle, soundbar, astronaut, keyboard, column and peace lily come from Blender (tools/room-bake/props.py): see loadProps
 plant.position.set(-4.95, 0, -1.95); plant.scale.setScalar(0.9);
 scene.add(plant);
 interactive(plant, "My desk plant 🌱", () => { Sound.click(); wiggle(plant); });
 
 const bottle = new THREE.Group();
-// plain transparency instead of `transmission`: transmission re-renders the whole scene every frame, which made laptops crawl
-const bottleMat = new THREE.MeshPhysicalMaterial({ color: 0x3e9a62, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, opacity: 0.72, depthWrite: false });
-const bBody = mesh(new THREE.CylinderGeometry(0.52, 0.52, 4.0, 32), bottleMat);   // ≈10.4 cm × 26 cm with the cap (1 L)
-bBody.position.y = 2.0;
-for (let i = 0; i < 8; i++) { const ring = mesh(new THREE.TorusGeometry(0.53, 0.028, 6, 32), bottleMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.35 + i * 0.2; bottle.add(ring); }
-const bShoulder = mesh(new THREE.CylinderGeometry(0.34, 0.52, 0.45, 32), bottleMat);
-bShoulder.position.y = 4.2;
-const bCap = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.55, 24), mat(0x2f7a4c, { roughness: 0.4 }));
-bCap.position.y = 4.67;
-const bLoop = mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 16), mat(0x2f7a4c, { roughness: 0.4 })); bLoop.position.set(0, 5.0, 0); bottle.add(bLoop);
-bottle.add(bBody, bShoulder, bCap);
 bottle.position.set(-8.4, 0, 5.2);   // front-left corner (where the pencil stand was)
 scene.add(bottle);
 
@@ -981,25 +942,12 @@ interactive(books, "AI Lab: VR, AR and a game", () => { Sound.click(); boot("ai"
 // 6. Soundbar behind Shea (Sijo's black bar speaker, ≈40 × 7 × 7 cm): mesh front, four buttons on top, curved feet.
 //    Click it to turn the music on or off.
 const speaker = new THREE.Group();
-const spkBlack = mat(0x1a1a1b, { roughness: 0.55 });
-const spkBody = rbox(6.8, 1.25, 1.35, 0.32, spkBlack, 4); spkBody.position.y = 0.95; speaker.add(spkBody);
-const grilleTex = canvasTex(1024, 160, (g, w, h) => {
-  g.fillStyle = "#151516"; g.fillRect(0, 0, w, h);
-  for (let y = 4; y < h; y += 7) for (let x = (y / 7) % 2 ? 4 : 7.5; x < w; x += 7) { g.fillStyle = "#050505"; g.beginPath(); g.arc(x, y, 2.1, 0, 7); g.fill(); }
-  g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(0, 0, w, 18);
-});
-const grille = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.0), new THREE.MeshStandardMaterial({ map: grilleTex.tex, roughness: 0.75 }));
-grille.position.set(0, 0.95, 0.68); speaker.add(grille);
-const badge = rbox(0.5, 0.12, 0.01, 0.02, mat(0x9a9a9e, { metalness: 0.8, roughness: 0.3 }), 1); badge.position.set(0, 0.97, 0.69); speaker.add(badge);   // (a plain badge, no brand)
-for (let k = 0; k < 4; k++) { const b = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 16), mat(0x2a2a2c, { roughness: 0.4 })); b.position.set(-0.6 + k * 0.4, 1.58, 0); speaker.add(b); }
-for (const sx of [-1, 1]) { const foot = rbox(1.3, 0.32, 1.1, 0.15, spkBlack, 2); foot.position.set(sx * 2.6, 0.16, 0); speaker.add(foot); }
-speaker.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 speaker.position.set(6.15, 0, -2.75); speaker.rotation.y = 0;
 scene.add(speaker);
 // a small status light on the soundbar takes the colour of the mood
 const MOOD_LED = { "Desk lo-fi": 0xffb468, "Night-drive phonk": 0xb06cff, "Kerala evening": 0xffc94a, "Monsoon chai": 0x5fd3c4 };
 const spkLed = mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: 0xffb468, toneMapped: false }));
-spkLed.position.set(2.7, 0.97, 0.69); speaker.add(spkLed);
+spkLed.position.set(2.7, 0.97, 0.745); speaker.add(spkLed);
 function syncMusicUI() {
   const on = window.Music && window.Music.playing;
   spkLed.material.color.setHex(on ? MOOD_LED[window.Music.mood] || 0xffb468 : 0x2a2a2c);
@@ -1022,30 +970,8 @@ function toastNP(name) {
 // 7. Astronaut galaxy projector by the water bottle (≈26 cm tall on its moon-rock base). At night it throws a
 //    nebula and stars onto the ceiling and the back wall; click it to switch the projection on or off.
 const astro = new THREE.Group();
-const suit = mat(0xf2efe6, { roughness: 0.42, clearcoat: 0.3 }), suitShade = mat(0xe3ddd0, { roughness: 0.5 }), patch = mat(0xd9814a, { roughness: 0.5 });
-const moonGeo = new THREE.CylinderGeometry(1.15, 1.3, 0.55, 28, 2);
-{ const p = moonGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x); const k = 1 + 0.07 * Math.sin(a * 5) + 0.04 * Math.sin(a * 11); p.setX(i, x * k); p.setZ(i, z * k); } moonGeo.computeVertexNormals(); }
-const moon = mesh(moonGeo, mat(0x8f8f8c, { roughness: 0.95 })); moon.position.y = 0.27; astro.add(moon);
-for (let k = 0; k < 6; k++) { const cr = mesh(new THREE.TorusGeometry(0.12 + (k % 3) * 0.05, 0.03, 6, 14), mat(0x7a7a77, { roughness: 1 })); cr.rotation.x = Math.PI / 2; cr.position.set(Math.cos(k * 1.9) * 0.75, 0.56, Math.sin(k * 1.9) * 0.6); astro.add(cr); }
-for (const sx of [-1, 1]) {
-  const leg = rbox(0.42, 1.1, 0.48, 0.18, suit, 3); leg.position.set(sx * 0.26, 1.15, 0); astro.add(leg);
-  const boot = rbox(0.48, 0.32, 0.62, 0.14, suit, 3); boot.position.set(sx * 0.27, 0.72, 0.06); astro.add(boot);
-  const knee = rbox(0.3, 0.22, 0.05, 0.05, patch, 2); knee.position.set(sx * 0.26, 1.2, 0.25); astro.add(knee);
-  const arm = rbox(0.34, 1.0, 0.38, 0.16, suit, 3); arm.position.set(sx * 0.72, 2.15, 0.02); arm.rotation.z = sx * 0.12; astro.add(arm);
-  const glove = mesh(new THREE.SphereGeometry(0.2, 14, 10), suit); glove.position.set(sx * 0.8, 1.6, 0.04); astro.add(glove);
-  const sh = rbox(0.18, 0.22, 0.05, 0.04, patch, 2); sh.position.set(sx * 0.78, 2.45, 0.2); astro.add(sh);
-}
-const torso = rbox(1.15, 1.25, 0.8, 0.3, suit, 4); torso.position.y = 2.25; astro.add(torso);
-const chest = rbox(0.6, 0.45, 0.06, 0.06, suitShade, 2); chest.position.set(0, 2.35, 0.42); astro.add(chest);
-const pack = rbox(0.95, 1.0, 0.45, 0.12, suit, 3); pack.position.set(0, 2.3, -0.58); astro.add(pack);
 const astroHead = new THREE.Group(); astroHead.position.set(0, 2.85, 0); astro.add(astroHead);   // pivot at the neck
-const helmet = mesh(new THREE.SphereGeometry(1.08, 40, 28), suit); helmet.position.y = 0.9; helmet.scale.set(1, 0.95, 0.98); astroHead.add(helmet);
-const visor = mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshPhysicalMaterial({ color: 0x08080b, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05, metalness: 0.25 }));
-visor.scale.set(0.8, 0.68, 0.5); visor.position.set(0, 0.88, 0.62); astroHead.add(visor);   // a full oval face-plate, bulging out of the helmet
-const rimV = mesh(new THREE.TorusGeometry(1, 0.05, 8, 48), suitShade); rimV.scale.set(0.8, 0.68, 1); rimV.position.set(0, 0.88, 0.66); astroHead.add(rimV);
-const lens = mesh(new THREE.CircleGeometry(0.17, 24), new THREE.MeshBasicMaterial({ color: 0x9ec9ff })); lens.position.set(0.1, 0.84, 1.13); astroHead.add(lens);
-for (const sx of [-1, 1]) { const ear = rbox(0.45, 0.62, 0.62, 0.1, suit, 2); ear.position.set(sx * 1.05, 1.3, -0.05); ear.rotation.z = sx * 0.25; astroHead.add(ear);
-  const vent = rbox(0.05, 0.3, 0.35, 0.02, suitShade, 1); vent.position.set(sx * 1.29, 1.25, -0.05); astroHead.add(vent); }
+const lens = mesh(new THREE.CircleGeometry(0.17, 24), new THREE.MeshBasicMaterial({ color: 0x9ec9ff })); lens.position.set(0.1, 0.84, 1.125); astroHead.add(lens);
 const cablePts = [new THREE.Vector3(0, 2.4, -0.82), new THREE.Vector3(0.1, 1.6, -1.3), new THREE.Vector3(0.6, 0.08, -1.7), new THREE.Vector3(2.4, 0.06, -1.9), new THREE.Vector3(3.6, 0.06, -1.2)];
 const cable = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 40, 0.06, 6), mat(0xeeeae4, { roughness: 0.8 })); astro.add(cable);
 astro.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -1181,47 +1107,13 @@ for (const z of [RAIL_Z0, WIN_Z1 + 1]) { const cap = mesh(new THREE.SphereGeomet
 const grommetMat = mat(0x1a1a1a, { metalness: 0.7, roughness: 0.3 });
 for (const c of [curtainL, curtainR]) for (let x = -PANEL_W / 2 + 0.4; x < PANEL_W / 2; x += 1.5) { const gr = mesh(new THREE.TorusGeometry(0.34, 0.07, 6, 16), grommetMat); gr.position.set(c.position.x + x, ROD_Y, ROD_OUT); corner.add(gr); }
 // keyboard leaning against the wall under the curtain (silver-blue body, speakers, keys)
-const kbTex = canvasTex(256, 760, (g, w, h) => {
-  g.fillStyle = "#1d2a52"; g.fillRect(0, 0, w, h);
-  const kx = w * 0.56;
-  g.fillStyle = "#c9ced8"; g.fillRect(w * 0.16, h * 0.2, w * 0.3, h * 0.6);   // silver control panel
-  for (const y of [0.1, 0.9]) { const rg = g.createRadialGradient(w * 0.3, h * y, 4, w * 0.3, h * y, w * 0.22); rg.addColorStop(0, "#3b5aa8"); rg.addColorStop(1, "#14203f"); g.fillStyle = rg; g.beginPath(); g.arc(w * 0.3, h * y, w * 0.22, 0, 7); g.fill(); }
-  g.fillStyle = "#9fb9a6"; g.fillRect(w * 0.2, h * 0.42, w * 0.2, h * 0.08);   // LCD
-  g.fillStyle = "#2f3f7a"; for (let i = 0; i < 18; i++) g.fillRect(w * (0.19 + (i % 3) * 0.08), h * (0.25 + Math.floor(i / 3) * 0.025), w * 0.05, h * 0.012);
-  g.fillStyle = "#f4f2ec"; g.fillRect(kx, h * 0.04, w - kx - 8, h * 0.92);
-  const n = 36, kh = h * 0.92 / n;
-  g.strokeStyle = "#9a9a9a"; g.lineWidth = 1; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(kx, h * 0.04 + i * kh); g.lineTo(w - 8, h * 0.04 + i * kh); g.stroke(); }
-  g.fillStyle = "#111"; for (let i = 0; i < n; i++) if ([0, 1, 3, 4, 5].includes(i % 7)) g.fillRect(kx, h * 0.04 + (i + 0.65) * kh, (w - kx - 8) * 0.6, kh * 0.7);
-});
-// a 61-key keyboard (≈94 × 32 × 9 cm) leaning on the wall, keys as real geometry
-const keyboard = rbox(6.6, 19, 1.8, 0.5, mat(0x1d2a52, { roughness: 0.45, clearcoat: 0.3 }), 3);
-const kbFace = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 18.8), new THREE.MeshStandardMaterial({ map: kbTex.tex, roughness: 0.4 }));
-kbFace.position.z = 0.91; keyboard.add(kbFace);
-{ const N = 36, span = 18.8 * 0.92, kw = span / N, y0 = -span / 2 + kw / 2, wGeo = new RoundedBoxGeometry(2.72, kw * 0.94, 0.42, 1, 0.05), bGeo = new RoundedBoxGeometry(1.62, kw * 0.58, 0.34, 1, 0.04);
-  const whites = new THREE.InstancedMesh(wGeo, mat(0xf6f4ee, { roughness: 0.3, clearcoat: 0.4 }), N), blacks = new THREE.InstancedMesh(bGeo, mat(0x111113, { roughness: 0.25, clearcoat: 0.5 }), 25);
-  let nb = 0;
-  for (let i = 0; i < N; i++) { dummy.position.set(1.77, y0 + i * kw, 0.98); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); whites.setMatrixAt(i, dummy.matrix);
-    if ([0, 1, 3, 4, 5].includes(i % 7) && i < N - 1 && nb < 25) { dummy.position.set(1.22, y0 + (i + 0.5) * kw, 1.32); dummy.updateMatrix(); blacks.setMatrixAt(nb++, dummy.matrix); } }
-  blacks.count = nb; keyboard.add(whites, blacks); }
+const keyboard = new THREE.Group();   // a 61-key keyboard (≈94 × 32 × 9 cm)
 keyboard.position.set(onLeft(9), FLOOR_Y + 9.35, 2.45); keyboard.rotation.x = -0.16;   // leaning ≈9° on the opposite (left) wall
-keyboard.traverse((o) => { if (o.isMesh) o.castShadow = false; });
 leftWall.add(keyboard);
 // fluted white pedestal with a peace lily
-const pedGeo = new THREE.CylinderGeometry(2.2, 2.3, 9, 64, 1);
-{ const p = pedGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z); if (r > 1) { const k = 1 + 0.035 * Math.cos(a * 28); p.setX(i, x * k); p.setZ(i, z * k); } } pedGeo.computeVertexNormals(); }
-const pedestal = mesh(pedGeo, mat(0xf3f1ec, { roughness: 0.75 }));
-pedestal.position.set(onRight(WALL_Z + 3.2), FLOOR_Y + 4.5, 3.4); corner.add(pedestal);   // plants gather in the back-right corner
-const lilyMat = mat(0x2f5a2c, { roughness: 0.5 }), potWhite = mat(0xf5f5f2, { roughness: 0.4, clearcoat: 0.4 });
-const lily = new THREE.Group();
-const lPot = mesh(new THREE.CylinderGeometry(1.3, 1.0, 1.9, 24), potWhite); lPot.position.y = 0.95; lily.add(lPot);
-const lilyLeaf = new THREE.SphereGeometry(0.5, 12, 8); lilyLeaf.scale(0.75, 0.08, 2.4);
-for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2, h = 2.6 + (i % 3) * 0.9, lf = mesh(lilyLeaf, lilyMat);
-  lf.position.set(Math.cos(a) * 1.2, h, Math.sin(a) * 1.2); lf.rotation.set(0.9 * Math.sin(a), -a + Math.PI / 2, 0.9 * Math.cos(a) - 0.3); lily.add(lf);
-  const st = mesh(new THREE.CylinderGeometry(0.04, 0.05, h - 1.6, 5), lilyMat); st.position.set(Math.cos(a) * 0.5, 1.8 + (h - 1.6) / 2, Math.sin(a) * 0.5); st.rotation.set(0.25 * Math.sin(a), 0, -0.25 * Math.cos(a)); lily.add(st); }
+const pedestal = new THREE.Group(), lily = new THREE.Group();
+pedestal.position.set(onRight(WALL_Z + 3.2), FLOOR_Y, 3.4); corner.add(pedestal);   // plants gather in the back-right corner
 lily.position.set(pedestal.position.x, FLOOR_Y + 9, pedestal.position.z); corner.add(lily);
-const spiky = (n, len, col, spread) => { const grp = new THREE.Group(), m = mat(col, { roughness: 0.6 });
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + i, cone = mesh(new THREE.ConeGeometry(0.12, len * (0.7 + (i % 4) * 0.12), 5), m);
-    cone.position.set(Math.cos(a) * 0.3, len * 0.35, Math.sin(a) * 0.3); cone.rotation.set(Math.sin(a) * spread, 0, -Math.cos(a) * spread); grp.add(cone); } return grp; };
 corner.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });   // far from the lamp — skip shadow cost
 
 /* ───────────────────────── Left wall: pop-art prints + camera and cap on a hook ───────────────────────── */
@@ -1896,11 +1788,14 @@ const groundAt = levelAt;
 let shea = null, catGaze = null, catGazeUntil = 0;
 async function loadCat() {
   const [gltf, diffuse, bump] = await Promise.all([loadGLB(MODEL.shea), loadTex(MODEL.catDiffuse), loadTex(MODEL.catBump)]);
-  const fur = new THREE.MeshStandardMaterial({ map: gingerize(diffuse.image), bumpMap: bump, bumpScale: 2, roughness: 0.9 });
-  diffuse.dispose();
+  const skin = Look.catSkin(diffuse.image, renderer.capabilities.getMaxAnisotropy()), fur = Look.wetEyes(new THREE.MeshStandardMaterial({ map: skin.map, bumpMap: bump, bumpScale: 2, roughness: 0.92 }));
   gltf.scene.traverse((m) => { if (m.isMesh) m.material = fur; });
   const { createCat } = await import(`./cat.js?v=${BUILD}`);
   shea = createCat({ gltf, height: CAT_HEIGHT, groundAt, levelAt });
+  Look.whiskers(gltf.scene);
+  // her coat: thousands of strands standing on a lighter copy of her body, moved by the same skeleton
+  if (!SOFTWARE_GL && !STILL) Look.coat(await loadGLB(MODEL.coat), gltf.scene, skin, TOUCH || LIGHT_GPU ? 10 : 22);
+  diffuse.dispose();
   shea.place(CAT_SPOT.desk, CAT_FACING);
   shea.idleLook = catIdleLook; shea.onMeow = () => Sound.meow();
   shea.update(1 / 60);
@@ -2003,7 +1898,7 @@ async function loadBall() {
   inner.position.sub(c);
   const spin = new THREE.Group();   // rolling rotation lives here
   spin.add(inner);
-  ball = new THREE.Group();
+  ball = new THREE.Group(); ball.userData.noBake = true;
   ball.add(spin);
   ball.position.set(-4.5, floor.position.y + BALL_R, 6.2); // on the floor at the front of the desk (under the desk front), in view
   reveal(ball);
@@ -2079,7 +1974,8 @@ function stepSijo(now, dt, t) {
   if (show) { _lk2.set(0, 2.2, 0); sijo.localToWorld(_lk2).project(camera); const w = guide.offsetWidth / 2 + 10, x = Math.max(w, Math.min(innerWidth - w, (_lk2.x + 1) / 2 * innerWidth)); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 8}px) translate(-50%, -100%)`; }
 }
 async function loadProps() {
-  room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.shelf, room3d.tea, room3d.plant); room3d.plant.userData.sway = 1;
+  room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.shelf, room3d.tea, room3d.plant);
+  for (const [k, home] of Object.entries({ bottle, deskplant: plant, speaker, astro, astrohead: astroHead, piano: keyboard, ped: pedestal, lily })) home.add(room3d[k]); room3d.plant.userData.sway = 1;
   interactive(room3d.tea, "Chai, still hot", () => { Sound.click(); teaPuff = 1; }); interactive(room3d.plant, "The tall plant", () => { Sound.click(); plantKick = 1; });
   tea.visible = true; Look.cagePattern(renderer, cage, bulb.position.y);
   if (!SOFTWARE_GL && !TOUCH) near = Look.nearFocus(renderer, scene, room3d.plant);
@@ -2097,6 +1993,7 @@ const ballShadow = contact(-4.5, FLOOR_Y + 0.04, 6.2, 4.4, 4.4, 0);
 // the view leans a little with the mouse: added just for the drawing, so dragging, zooming and clicking are not affected
 const _par = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pp = new THREE.Vector3();
 function draw(f) {
+  if (window.__cam) { renderer.render(scene, window.__cam); return; }   // looking at one thing up close, for checks
   if (ball) { const h = Math.max(0, ball.position.y - ballY0); ballShadow.position.x = ball.position.x; ballShadow.position.z = ball.position.z; ballShadow.material.opacity = 0.5 / (1 + h * 0.5); }
   const free = !TOUCH && !reduced && !STILL && !debugCam && entered && !booting && !dragging;
   mouse.ex += ((free ? mouse.x : 0) - mouse.ex) * Math.min(1, 0.035 * f); mouse.ey += ((free ? mouse.y : 0) - mouse.ey) * Math.min(1, 0.035 * f);
@@ -2195,7 +2092,7 @@ setProgress(100, "ready");
 started = true;
 requestAnimationFrame(loop);
 // read-only status for automated checks (.claude/skills/site-qa) and debugging in the console: Desk.state()
-window.Desk = { get scene() { return scene; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, get sijo() { return sijo; }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
+window.Desk = { get scene() { return scene; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, get sijo() { return sijo; }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
   boxes: () => Object.fromEntries([["cat", cat], ["folders", projectFiles], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
   game: () => { if (!ball) return null; ball.getWorldPosition(_bw); _bs.copy(_bw).project(camera);
     const r = renderer.domElement.getBoundingClientRect(); _br.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BALL_R).add(_bw).project(camera);

@@ -37,7 +37,7 @@ def leaf(key, root, d, L, W, droop, roll=0, fold=.22, N=16, K=6, wave=.03):   # 
     return put(key, vs, fs)
 F = -14.8
 # floor plant: a rubber-leaf fig in a clay pot on a wooden stand, by the camera's left hand
-px, pz = -13.6, 10.6
+px, pz = -12.6, 9.6
 for k in range(3): a = k * 2.094 + .5; tube('plant__wood', [(px + 1.7 * math.cos(a), F, pz + 1.7 * math.sin(a)), (px + 1.45 * math.cos(a), F + 3.0, pz + 1.45 * math.sin(a))], .15, .17)
 lathe('plant__wood', [(.01, F * 0 + 1.7), (1.62, 1.7), (1.66, 1.78), (1.62, 1.9), (.01, 1.9)], (px, F, pz))
 lathe('plant__clay', [(.01, 1.9), (1.35, 1.9), (1.5, 2.05), (2.0, 4.55), (2.18, 4.6), (2.22, 4.75), (2.22, 5.15), (2.14, 5.24), (2.0, 5.2), (1.95, 4.7), (.01, 4.62)], (px, F, pz), 64)
@@ -69,6 +69,103 @@ for v in range(13):
 # a glass of tea on a coaster
 gx, gz = -4.92, 1.75; lathe('tea__cork', [(.01, .0), (.52, .0), (.54, .03), (.54, .07), (.52, .09), (.01, .09)], (gx, .012, gz), 48)
 lathe('tea__glass', [(.01, .10), (.30, .10), (.33, .14), (.345, .5), (.43, 1.28), (.45, 1.34), (.425, 1.35), (.405, 1.28), (.315, .5), (.30, .22), (.01, .20)], (gx, .012, gz), 64, 12); lathe('tea__tea', [(.01, .215), (.292, .225), (.306, .5), (.378, 1.10), (.36, 1.115), (.01, 1.105)], (gx, .012, gz), 48)
+# ── things already in the room, made again with real shapes. Each is written around its own origin and put in place by the page ──
+def torus(key, c, R0, r, axis='y', n=48, k=12, sc=(1, 1, 1)):
+    vs, fs = [], []
+    for i in range(n):
+        a = i / n * 2 * math.pi
+        for j in range(k):
+            b = j / k * 2 * math.pi; q = R0 + r * math.cos(b); p = (q * math.cos(a), r * math.sin(b), q * math.sin(a)); p = {'y': p, 'z': (p[0], p[2], p[1]), 'x': (p[1], p[0], p[2])}[axis]; vs.append(tuple(c[m] + p[m] * sc[m] for m in range(3)))
+    for i in range(n):
+        for j in range(k): fs.append((i * k + j, i * k + (j + 1) % k, ((i + 1) % n) * k + (j + 1) % k, ((i + 1) % n) * k + j))
+    return put(key, vs, fs)
+def ell(key, c, r, n=48, k=28, f=None):
+    vs, fs = [], []
+    for i in range(k + 1):
+        t = i / k * math.pi
+        for j in range(n): a = j / n * 2 * math.pi; d = (math.sin(t) * math.cos(a), math.cos(t), math.sin(t) * math.sin(a)); g = f(d) if f else 1; vs.append(tuple(c[m] + d[m] * r[m] * g for m in range(3)))
+    for i in range(k):
+        for j in range(n): fs.append((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))
+    return put(key, vs, fs)
+def limb(key, pts, rs, n=28, fold=0, sub=5):   # a sleeve or a trouser leg: rings along a line, with soft folds in the cloth
+    P = [Vector(p) for p in pts]; Q, W2 = [], []
+    for i in range(len(P) - 1):
+        for q in range(sub): t = q / sub; u = t * t * (3 - 2 * t); Q.append(P[i].lerp(P[i + 1], t)); W2.append(rs[i] + (rs[i + 1] - rs[i]) * u)
+    Q.append(P[-1]); W2.append(rs[-1]); vs, fs = [], []
+    for i, p in enumerate(Q):
+        d = (Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).normalized(); u = d.cross(Vector((.02, .03, 1))).normalized(); w = d.cross(u)
+        for j in range(n): a = j / n * 2 * math.pi; r = W2[i] * (1 + fold * math.sin(i * 1.9 + math.sin(a * 2) * 1.3)); vs.append(tuple(p + u * math.cos(a) * r + w * math.sin(a) * r))
+    for i in range(len(Q) - 1):
+        for j in range(n): a, b = i * n + j, i * n + (j + 1) % n; fs.append((a, b, b + n, a + n))
+    return put(key, vs, fs)
+arc = lambda cx, cy, r, a0, a1, n=8: [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+O = (0, 0, 0)
+# bottle: moulded plastic, grip rings, water inside, knurled cap with a loop
+rings = []
+for i in range(9): y = .42 + i * .19; rings += [(.505, y - .07), (.535, y - .03), (.54, y), (.535, y + .03), (.505, y + .07)]
+lathe('bottle__plastic', [(.01, .07), (.30, .05), (.36, .0)] + arc(.40, .12, .12, -90, 0, 5) + rings + [(.52, 2.25), (.525, 3.0), (.52, 3.92)] + arc(.40, 3.95, .12, 0, 50, 5) + [(.36, 4.28), (.345, 4.36), (.345, 4.42)], O, 72)
+lathe('bottle__water', [(.01, .12), (.38, .13), (.47, .25), (.475, 2.9), (.01, 2.9)], O, 48)
+lathe('bottle__cap', [(.36, 4.36), (.385, 4.38), (.39, 4.44), (.39, 4.86)] + arc(.33, 4.87, .06, 0, 90, 5) + [(.01, 4.93)], O, 120, 40); lathe('bottle__cap', [(.352, 4.27), (.372, 4.28), (.372, 4.34), (.352, 4.35)], O, 60)
+tube('bottle__cap', [(-.24 * math.cos(a), 4.9 + .36 * math.sin(a), 0) for a in [i / 16 * math.pi for i in range(17)]], .055, .055, 12)
+# desk plant: glazed pot on a saucer, three stems
+lathe('deskplant__glaze', [(.01, .0), (.70, .0), (.95, .10), (1.02, .20), (.98, .22), (.72, .12), (.01, .11)], O, 72); lathe('deskplant__glaze', [(.01, .12), (.62, .12), (.70, .16), (.74, .24), (.90, 1.62), (.95, 1.68), (.965, 1.78), (.965, 1.94), (.94, 2.0), (.89, 2.0), (.86, 1.93), (.84, 1.66), (.01, 1.62)], O, 80)
+lathe('deskplant__soil', [(.01, 1.80), (.45, 1.83), (.86, 1.76)], O, 40)
+for i in range(60): a, q = R.random() * 6.3, .82 * math.sqrt(R.random()); z = .035 + R.random() * .04; ell('deskplant__soil', (q * math.cos(a), 1.82, q * math.sin(a)), (z, z * .7, z * 1.1), 7, 5)
+for st, (a, H, ln) in enumerate(((.5, 3.0, .9), (2.2, 3.7, .75), (4.1, 2.5, 1.0), (5.4, 3.2, .7))):
+    pts = [(.22 * math.cos(a) + math.cos(a) * ln * t * t, 1.78 + H * t, .22 * math.sin(a) + math.sin(a) * ln * t * t * .8) for t in [i / 10 for i in range(11)]]; tube('deskplant__stem', pts, .065, .032); n = 7 + st % 2
+    for i in range(n):
+        t = .30 + .70 * i / (n - 1); k = min(9, int(t * 10)); p = Vector(pts[k]).lerp(Vector(pts[k + 1]), t * 10 - k); b = a + (1.35 if i % 2 else -1.35) + R.uniform(-.25, .25); el = .35 + .6 * t; d = (math.cos(b) * math.cos(el), math.sin(el), math.sin(b) * math.cos(el))
+        if i == n - 1: d = tuple(Vector(pts[-1]) - Vector(pts[-3]))
+        leaf('deskplant__leaf', tuple(p), d, 1.25 + R.random() * .35 - t * .2, .30 + R.random() * .06, .22 + .2 * R.random(), R.uniform(-.3, .3), .24, 14, 6, .012)
+# soundbar: cloth front in a soft black body, rubber keys
+box('speaker__body', (0, .95, 0), (6.8, 1.25, 1.35), bev=.3); box('speaker__cloth', (0, .95, .64), (6.35, .98, .12), bev=.05)
+for i in range(27): box('speaker__cloth', (0, .505 + i * .0345, .70), (6.28, .016, .022), bev=.006)
+for sx in (-1, 1): box('speaker__rubber', (sx * 2.6, .17, 0), (1.3, .34, 1.1), bev=.1); torus('speaker__metal', (sx * 3.36, .95, 0), .42, .025, 'x', 48, 8); lathe('speaker__rubber', [(.01, 0)], O, 3) if False else None
+for k in range(4): lathe('speaker__rubber', [(.15, 0), (.15, .03), (.13, .045), (.01, .04)], (-.6 + k * .4, 1.57, 0), 28)
+box('speaker__metal', (0, .95, .715), (.55, .10, .02), bev=.008)
+# astronaut: padded suit with folds, rings at the joints, backpack with hoses; the helmet is its own part (it tips back)
+def rock(d): return 1 + .06 * math.sin(d[0] * 5 + 1) * math.cos(d[2] * 4) + .035 * math.sin(d[0] * 11 + d[2] * 9) + .02 * math.sin(d[2] * 21 + d[1] * 13)
+ell('astro__rock', (0, .16, 0), (1.32, .42, 1.22), 96, 40, rock)
+for k in range(8): a = k * 2.4; q = .55 + .35 * (k % 3) / 2; torus('astro__rock', (q * math.cos(a), .53 - q * q * .13, q * math.sin(a)), .10 + .05 * (k % 3), .035, 'y', 24, 8)
+for sx in (-1, 1):
+    limb('astro__suit', [(sx * .27, .72, .02), (sx * .27, 1.15, .03), (sx * .25, 1.6, 0), (sx * .22, 1.85, 0)], [.235, .26, .285, .27], fold=.035); torus('astro__trim', (sx * .27, .82, .02), .235, .035, 'y'); box('astro__patch', (sx * .27, 1.2, .285), (.26, .24, .06), bev=.03)
+    box('astro__suit', (sx * .28, .66, .10), (.48, .26, .70), bev=.11); box('astro__trim', (sx * .28, .55, .10), (.50, .09, .73), bev=.03)
+    limb('astro__suit', [(sx * .50, 2.62, 0), (sx * .72, 2.35, .02), (sx * .80, 1.98, .08), (sx * .78, 1.68, .16)], [.22, .235, .20, .165], fold=.04); torus('astro__trim', (sx * .785, 1.70, .155), .165, .035, 'y'); ell('astro__glove', (sx * .78, 1.52, .19), (.165, .20, .19), 24, 16); ell('astro__glove', (sx * .66, 1.56, .28), (.06, .10, .07), 12, 10); box('astro__patch', (sx * .80, 2.36, .22), (.17, .15, .05), (0, sx * .25, 0), .02)
+ell('astro__suit', (0, 2.22, 0), (.60, .66, .44), 48, 32, lambda d: 1 + .018 * math.sin(d[1] * 14 + d[0] * 3)); torus('astro__trim', (0, 1.80, 0), .43, .055, 'y', sc=(1.05, 1, .85)); torus('astro__trim', (0, 2.80, 0), .40, .065, 'y')
+box('astro__panel', (0, 2.33, .45), (.60, .40, .12), (-.10, 0, 0), .035); [ell('astro__' + c, (x, 2.40, .525), (.045, .045, .025), 14, 8) for x, c in ((-.17, 'patch'), (-.05, 'blue'), (.07, 'trim'))]; box('astro__glass', (.02, 2.27, .515), (.40, .10, .02), (-.10, 0, 0), .008)
+box('astro__suit', (0, 2.30, -.58), (.95, 1.05, .46), bev=.13); box('astro__trim', (0, 2.62, -.82), (.62, .12, .05), bev=.02); [lathe('astro__trim', [(.01, -.42), (.12, -.42), (.15, -.36), (.15, .36), (.12, .42), (.01, .42)], (sx * .30, 2.2, -.86), 24) for sx in (-1, 1)]
+[tube('astro__trim', [(sx * .20, 2.24, .48), (sx * .46, 2.10, .46), (sx * .60, 2.28, .10), (sx * .46, 2.40, -.40)], .04, .04, 10) for sx in (-1, 1)]
+ell('astrohead__suit', (0, .9, 0), (1.06, 1.0, 1.03), 72, 48); ell('astrohead__visor', (0, .88, .50), (.80, .68, .62), 64, 40); torus('astrohead__trim', (0, .88, .70), 1, .055, 'z', 96, 14, (.80, .68, 1)); torus('astrohead__trim', (0, .03, 0), .46, .09, 'y')
+for sx in (-1, 1): lathe_o = ell('astrohead__trim', (sx * 1.04, .92, -.02), (.13, .30, .30), 36, 24); torus('astrohead__patch', (sx * 1.13, .92, -.02), .17, .03, 'x', 32, 8); tube('astrohead__trim', [(sx * 1.08, 1.15, -.1), (sx * 1.13, 1.75, -.16)], .022, .016, 8) if sx > 0 else None
+ell('astrohead__patch', (1.13, 1.78, -.16), (.05, .05, .05), 14, 10); limb('astrohead__trim', [(0, 1.86, .30), (0, 1.94, -.1), (0, 1.80, -.55), (0, 1.45, -.88)], [.05, .06, .06, .05], 12)
+# 61-key keyboard standing on its end: local x across the keys, y along them, z the top face
+box('piano__body', (0, 0, -.12), (6.6, 19, 1.35), bev=.24); box('piano__body', (-1.42, 0, .62), (3.66, 18.9, .42), bev=.12); box('piano__trim', (-.02 + .42, 0, .72), (.07, 17.4, .16), bev=.02); [box('piano__body', (1.78, s * 9.08, .62), (2.9, .72, .55), bev=.12) for s in (-1, 1)]
+N, span = 36, 17.36; kw = span / N; y0 = -span / 2 + kw / 2; nb = 0; box('piano__shadow', (1.78, 0, .52), (2.75, span + .05, .1), bev=.01)
+for i in range(N):
+    dz = R.uniform(-.008, .008); box('piano__white', (1.79, y0 + i * kw, .72 + dz), (2.70, kw * .955, .40), bev=.035)
+    if i % 7 in (0, 1, 3, 4, 5) and i < N - 1: box('piano__black', (1.24 - .02, y0 + (i + .5) * kw, 1.00), (1.60, kw * .54, .34), (0, -.03, 0), .05)
+for s in (-1, 1):
+    for i in range(17): h = 1.18 * math.sqrt(max(0, 1 - ((i - 8) / 8.8) ** 2)); box('piano__shadow', (-1.5 + (i - 8) * .15, s * 6.9, .835), (.062, h * 2, .03), bev=.012)
+    torus('piano__trim', (-1.5, s * 6.9, .835), 1.36, .03, 'z', 72, 8)
+box('piano__shadow', (-1.9, .2, .835), (1.5, 3.1, .04), bev=.03); box('piano__screen', (-1.9, .2, .85), (1.24, 2.8, .03), bev=.015)
+for r in range(4):
+    for c in range(6): box('piano__button', (-.35 + (r % 2) * .0 - (0 if r < 2 else 0) - (r % 2) * .34, (3.0 if r < 2 else -4.6) + c * .36, .86), (.22, .24, .09), bev=.03)
+for k in range(5): box('piano__' + ('red' if k == 0 else 'button'), (-2.7, 2.6 + k * .5, .86), (.26, .34, .10), bev=.035)
+lathe_k = [(.01, .16), (.20, .16), (.24, .13), (.26, 0)]; vs = lathe('piano__trim', lathe_k, O, 40, 20); vs.matrix_world = Matrix.Translation(B((-2.6, -3.0, .83))) @ Matrix.Rotation(math.radians(90), 4, 'X')
+# fluted plaster column and a peace lily
+n, prof = 28, []; vs, fs = [], []; ys = [.55, .62, .8, 3.0, 6.0, 8.2, 8.38, 8.45]; seg = n * 12
+for i in range(seg):
+    a = i / seg * 2 * math.pi; f = 1 - .075 * max(0, math.cos(a * n)) ** .7 if math.cos(a * n) > 0 else 1
+    for j, y in enumerate(ys): e = 0 if j in (0, 7) else .55 if j in (1, 6) else 1; r = (2.24 - .012 * y) * (1 - (1 - f) * e); vs.append((r * math.cos(a), y, r * math.sin(a)))
+for i in range(seg):
+    for j in range(7): a, b = i * 8 + j, ((i + 1) % seg) * 8 + j; fs.append((a, b, b + 1, a + 1))
+put('ped__plaster', vs, fs); lathe('ped__plaster', [(.01, 0), (2.44, 0)] + arc(2.40, .10, .09, -60, 60, 4) + [(2.42, .24)] + arc(2.30, .38, .13, -70, 80, 6) + [(2.24, .56)], O, 96); lathe('ped__plaster', [(2.12, 8.42)] + arc(2.24, 8.52, .08, -90, 60, 5) + [(2.40, 8.62), (2.42, 8.92), (2.37, 9.0), (.01, 9.0)], O, 96)
+lathe('lily__pot', [(.01, 0), (.92, 0), (.98, .05), (1.30, 1.72), (1.36, 1.78), (1.38, 1.9), (1.34, 1.98), (1.26, 1.96), (1.2, 1.7), (.01, 1.66)], O, 72); lathe('lily__soil', [(.01, 1.80), (1.23, 1.74)], O, 36)
+for i in range(26):
+    a = i * 2.4; in_ = i / 26; el = 1.25 - .75 * in_ + R.uniform(-.1, .1); L = 1.5 + 1.0 * R.random(); d = Vector((math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))); p0 = Vector((.25 * math.cos(a), 1.75, .25 * math.sin(a))); p1 = p0 + d * L; pts = [tuple(p0.lerp(p1, t) + Vector((0, .12 * math.sin(t * 3), 0))) for t in [k / 6 for k in range(7)]]; tube('lily__stem', pts, .05, .035, 7)
+    leaf('lily__leaf', tuple(p1), tuple(d + Vector((0, -.12, 0))), 2.0 + R.random() * .7, .44 + R.random() * .12, .42 + R.random() * .25, R.uniform(-.3, .3), .20, 20, 6, .025)
+for a, H in ((.9, 5.4), (2.7, 4.9), (4.6, 5.8)):
+    p1 = Vector((.7 * math.cos(a), H, .7 * math.sin(a))); tube('lily__stem', [(.15 * math.cos(a), 1.75, .15 * math.sin(a)), (.45 * math.cos(a), H * .6, .45 * math.sin(a)), tuple(p1)], .04, .03, 7); leaf('lily__flower', tuple(p1), (math.cos(a) * .35, 1, math.sin(a) * .35), 1.25, .42, -.05, 0, .55, 16, 8, .0); tube('lily__spike', [tuple(p1 + Vector((math.cos(a) * .10, .12, math.sin(a) * .10))), tuple(p1 + Vector((math.cos(a) * .16, .75, math.sin(a) * .16)))], .07, .05, 10)
 keep = []
 for o in bpy.data.objects: o.hide_render = True
 for key, obs in G.items():
@@ -76,11 +173,12 @@ for key, obs in G.items():
     if len(obs) > 1: bpy.ops.object.join()
     o = bpy.context.view_layer.objects.active; o.name = o.data.name = key; keep.append(o)
 # shading in the folds, and a touch of colour difference from leaf to leaf (green channel)
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 96; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 3; pm = bpy.data.materials.new('p'); pm.use_nodes = True
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 96; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 2; pm = bpy.data.materials.new('p'); pm.use_nodes = True
 for o in keep: o.hide_render = 'glass' in o.name
 for o in keep:
     o.data.materials.append(pm); o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color_index = 0
-    if 'glass' in o.name: [setattr(c, 'color', (1, 1, 1, 1)) for c in o.data.color_attributes[0].data]; continue
+    if 'tea__glass' in o.name or 'plastic' in o.name: [setattr(c, 'color', (1, 1, 1, 1)) for c in o.data.color_attributes[0].data]; continue
+    g = o.name.split('__')[0].replace('astrohead', 'astro!'); [setattr(x, 'hide_render', x.name.split('__')[0].replace('astrohead', 'astro!') != g or 'glass' in x.name or 'plastic' in x.name) for x in keep]; o.hide_render = False
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
 for o in keep: o.data.materials.clear()
 bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in keep]; print('PROPS', {o.name: len(o.data.polygons) for o in keep})

@@ -150,8 +150,15 @@ export function props(gltf) {
   const leafM = S(0x2c5a2b, { roughness: .36, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide });
   const M = { plant__wood: wood, plant__clay: S(0xb4633f, { roughness: .88 }), plant__soil: S(0x2a1d15), plant__stem: S(0x5d5238), plant__leaf: leafM, shelf__wood: wood, shelf__metal: S(0x24211f, { roughness: .4, metalness: .8 }), shelf__booka: S(0x7d2f2c), shelf__bookb: S(0xd9cdb6), shelf__bookc: S(0x27435a), shelf__bookd: S(0xc78a35), shelf__bookp: S(0xefe6d2, { roughness: .95 }),
     shelf__pot: S(0xeae4d8, { roughness: .5 }), shelf__stem: S(0x5f7a3c), shelf__leaf: S(0x55893f, { roughness: .42, clearcoat: .25, side: THREE.DoubleSide }), tea__cork: S(0xb98d5f, { roughness: .95 }), tea__tea: S(0xa8622e, { roughness: .25, clearcoat: .6 }), tea__glass: S(0xffffff, { roughness: .04, transparent: true, opacity: .26, clearcoat: 1, depthWrite: false }) };
-  const G = { plant: new THREE.Group(), shelf: new THREE.Group(), tea: new THREE.Group() }, list = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; list.push([o, n.replace(/[._]?\d+$/, "")]); });
-  for (const [o, n] of list) { const me = new THREE.Mesh(o.geometry, M[n]); me.applyMatrix4(o.matrixWorld); me.receiveShadow = true; me.castShadow = !/glass|plant/.test(n); G[n.split("__")[0]].add(me); }
+  const white = S(0xf1eee6, { roughness: .5, clearcoat: .25, clearcoatRoughness: .5 }), trim = S(0xc9c4b8, { roughness: .45 }), orange = S(0xd9743a, { roughness: .5 }), dark = S(0x17171a, { roughness: .6 });
+  Object.assign(M, { bottle__plastic: S(0x2f9a5c, { roughness: .12, clearcoat: 1, clearcoatRoughness: .08, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false, vertexColors: false }), bottle__water: S(0x9fd8b8, { vertexColors: false, roughness: .02, transparent: true, opacity: .28, depthWrite: false }), bottle__cap: S(0x23663f, { roughness: .42 }),
+    deskplant__glaze: S(0xf0a51c, { roughness: .28, clearcoat: .8, clearcoatRoughness: .15 }), deskplant__soil: M.plant__soil, deskplant__stem: S(0x5c6d38), deskplant__leaf: S(0x3a7437, { roughness: .32, clearcoat: .5, clearcoatRoughness: .3, side: THREE.DoubleSide }),
+    speaker__body: dark, speaker__cloth: S(0x232326, { roughness: 1 }), speaker__rubber: S(0x2b2b2e, { roughness: .8 }), speaker__metal: S(0xb9b9bf, { roughness: .28, metalness: .9 }),
+    astro__rock: S(0x86847f, { roughness: .97 }), astro__suit: white, astro__trim: trim, astro__patch: orange, astro__glove: S(0xdad5c9, { roughness: .7 }), astro__panel: trim, astro__blue: S(0x3f7fd0, { roughness: .3 }), astro__glass: S(0x101418, { roughness: .1, clearcoat: 1 }), astrohead__suit: S(0xf4f1ea, { roughness: .25, clearcoat: .8, clearcoatRoughness: .12 }), astrohead__trim: trim, astrohead__patch: orange, astrohead__visor: S(0x07070a, { roughness: .05, metalness: .35, clearcoat: 1, clearcoatRoughness: .03, vertexColors: false }),
+    piano__body: S(0x1b2848, { roughness: .42, clearcoat: .2 }), piano__trim: S(0xaeb4c0, { roughness: .35, metalness: .6 }), piano__shadow: S(0x0c0d12, { roughness: .8 }), piano__white: S(0xf4f1e8, { roughness: .24, clearcoat: .6, clearcoatRoughness: .15 }), piano__black: S(0x0e0e10, { roughness: .3, clearcoat: .6 }), piano__screen: S(0x8fb09a, { roughness: .15, clearcoat: 1 }), piano__button: S(0x55607a, { roughness: .6 }), piano__red: S(0xc23b2c, { roughness: .5 }),
+    ped__plaster: S(0xefebe2, { roughness: .82 }), lily__pot: S(0xf2efe8, { roughness: .3, clearcoat: .6 }), lily__soil: M.plant__soil, lily__stem: S(0x4d7a38), lily__leaf: S(0x2c5f2d, { roughness: .34, clearcoat: .45, side: THREE.DoubleSide }), lily__flower: S(0xf6f4ea, { roughness: .6, side: THREE.DoubleSide }), lily__spike: S(0xe3d28c, { roughness: .9 }) });
+  const G = {}, list = []; for (const n in M) G[n.split("__")[0]] ||= new THREE.Group(); gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; list.push([o, n.replace(/[._]?\d+$/, "")]); });
+  for (const [o, n] of list) { const me = new THREE.Mesh(o.geometry, M[n]); me.applyMatrix4(o.matrixWorld); me.receiveShadow = true; me.castShadow = !/glass|^plant|plastic|water|piano|ped_|lily/.test(n); if (/water/.test(n)) me.renderOrder = 1; if (/plastic/.test(n)) me.renderOrder = 2; G[n.split("__")[0]].add(me); }
   return G;
 }
 
@@ -186,4 +193,59 @@ export function steam() {
     fragmentShader: `varying vec2 vUv; uniform float uT, uA; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
       void main() { vec2 p = vUv; p.x += (n(vec2(p.y * 2.2 - uT * .35, 3.0)) - .5) * .7 * p.y; float a = n(vec2(p.x * 5.0, p.y * 2.6 - uT * .55)) * n(vec2(p.x * 9.0 + 4.0, p.y * 4.0 - uT * .8)); float e = smoothstep(.5, .1, abs(p.x - .5)) * smoothstep(0.0, .12, vUv.y) * smoothstep(1.0, .35, vUv.y); gl_FragColor = vec4(vec3(1.0, .95, .88), smoothstep(.12, .6, a) * e * uA); }` });
   const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.6), m); o.renderOrder = 6; return o;
+}
+
+/* ── Shea's coat ── */
+export function catSkin(img, aniso) {   // ginger tabby: cream belly and muzzle, apricot, rust stripes; and a map of how long the hair is
+  const N = 1024, cv = (n) => { const c = document.createElement("canvas"); c.width = c.height = n; return c; }, c = cv(N), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
+  const d = g.getImageData(0, 0, N, N), p = d.data, stops = [[0, 70, 30, 12], [.24, 140, 72, 32], [.44, 200, 126, 68], [.66, 232, 180, 122], [1, 250, 232, 206]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (y < 156 && x < 400) continue;   // her eyes: painted below
+    let l = Math.min(1, Math.max(0, ((.299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2]) / 255 - .1) * 1.5)); let k = 1; while (k < stops.length - 1 && l > stops[k][0]) k++;
+    const a = stops[k - 1], b = stops[k], q = (l - a[0]) / (b[0] - a[0]); for (let j = 0; j < 3; j++) p[i + j] = a[j + 1] + (b[j + 1] - a[j + 1]) * q;
+    if (y < 200 && x > 620) { const nose = x > 750 && x < 882, e = nose ? .8 : .75 * Math.min(1, Math.max(0, (60 - Math.hypot((x - (x < 800 ? 680 : 946)) * .95, y - 104)) / 34)), v = .62 + l * .6, t = nose ? [226, 128, 112] : [250, 206, 184]; for (let j = 0; j < 3; j++) p[i + j] += (Math.min(255, t[j] * v) - p[i + j]) * e; } }
+  g.putImageData(d, 0, 0);
+  for (const [x, y, nz] of [[138, 86, 1], [317, 86, -1]]) {   // iris: amber at the pupil, green-gold outside, a dark ring; a wide soft pupil
+    const r = g.createRadialGradient(x, y, 6, x, y, 60); r.addColorStop(0, "#e2a636"); r.addColorStop(.45, "#c79a3e"); r.addColorStop(.78, "#8a7f35"); r.addColorStop(.9, "#2c2a14"); r.addColorStop(1, "#140b07"); g.fillStyle = r; g.beginPath(); g.ellipse(x, y, 62, 62, 0, 0, 7); g.fill();
+    g.lineWidth = 1.2; for (let i = 0; i < 130; i++) { const a = i / 130 * 6.283 + Math.sin(i * 7) * .04, q = 20 + 8 * Math.sin(i * 3.7), w = 40 + 9 * Math.sin(i * 5.3); g.strokeStyle = i % 2 ? "rgba(255,232,150,.22)" : "rgba(60,48,14,.25)"; g.beginPath(); g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); g.lineTo(x + Math.cos(a) * w, y + Math.sin(a) * w); g.stroke(); }
+    g.filter = "blur(1.5px)"; g.fillStyle = "#060403"; g.beginPath(); g.ellipse(x, y, 15, 33, 0, 0, 7); g.fill(); g.filter = "none"; } const map = new THREE.CanvasTexture(c); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = aniso;
+  const n = 256, L = cv(n), h = L.getContext("2d"), k = n / 700; h.fillStyle = "#c8c8c8"; h.fillRect(0, 0, n, n); h.filter = "blur(7px)"; const blob = (v, x, y, rx, ry = rx) => { h.fillStyle = `rgb(${v},${v},${v})`; h.beginPath(); h.ellipse(x * k, y * k, rx * k, ry * k, 0, 0, 7); h.fill(); };
+  blob(75, 350, 625, 105, 95); blob(255, 350, 90, 60, 110); for (const [x, y] of [[65, 200], [635, 200], [40, 480], [660, 480]]) blob(80, x, y, 70, 60); h.filter = "blur(2px)";
+  blob(0, 155, 60, 140, 58); blob(0, 558, 48, 48, 40); blob(40, 465, 70, 45, 75); blob(40, 645, 70, 45, 75); for (const [x, y] of [[65, 312], [632, 312], [98, 624], [598, 620]]) blob(0, x, y, 52, 55);
+  const len = new THREE.CanvasTexture(L); len.flipY = false; return { map, len };
+}
+export function wetEyes(m) {   // eyes and nose shine, the rest of the skin does not
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+    { bool eye = vMapUv.y < .152 && vMapUv.x < .39; if (eye) roughnessFactor = .045; else if (vMapUv.y < .11 && vMapUv.x > .735 && vMapUv.x < .86) roughnessFactor = .38; }`)
+    .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n    if (vMapUv.y < .152 && vMapUv.x < .39) { normal = nonPerturbedNormal; totalEmissiveRadiance += diffuseColor.rgb * .16; }"); }; return m;
+}
+export function whiskers(body) {
+  let own; body.traverse((o) => { if (o.isSkinnedMesh) own = o; }); const i = own.skeleton.bones.findIndex((b) => b.name === "head"), g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xfff8ec, roughness: .4 });
+  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const brow = k > 6, r = k % 4, q = Math.floor(k / 4), a = brow ? .9 + (k - 7) * .25 : .30 - r * .2 + q * .1, L = brow ? 900 : 2000 - q * 350 - r * 90, p = brow ? [330 + (k - 7) * 60, 9000, 14900] : [400 - r * 20, 7640 - r * 80 + q * 70, 15560 - q * 130];
+    const P = [0, .35, .7, 1].map((t) => new THREE.Vector3(1689 + s * (p[0] + L * t * (brow ? .35 : .86)), p[1] + L * (a * t - .34 * t * t), p[2] - L * (brow ? -.1 : .42) * t * t)), c = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 14, 9, 5), v = c.attributes.position;
+    const pt = new THREE.Vector3(), ctr = new THREE.CatmullRomCurve3(P); for (let n = 0; n < v.count; n++) { const t = Math.floor(n / 6) / 14; ctr.getPointAt(t, pt); v.setXYZ(n, pt.x + (v.getX(n) - pt.x) * (1.05 - t * .85), pt.y + (v.getY(n) - pt.y) * (1.05 - t * .85), pt.z + (v.getZ(n) - pt.z) * (1.05 - t * .85)); }
+    const w = new THREE.Mesh(c, m); w.raycast = () => {}; g.add(w); }
+  g.matrixAutoUpdate = false; g.matrix.copy(own.skeleton.boneInverses[i]); own.skeleton.bones[i].add(g); return g;
+}
+export function coat(gltf, body, { map, len }, shells) {
+  let own, src; body.traverse((o) => { if (o.isSkinnedMesh) own = o; }); gltf.scene.traverse((o) => { if (o.isSkinnedMesh) src = o; }); if (!own || !src) return;
+  const bones = src.skeleton.bones.map((b) => own.skeleton.bones.find((q) => q.name === b.name)), g = new THREE.InstancedBufferGeometry(); if (bones.some((b) => !b)) return;
+  g.index = src.geometry.index; for (const k in src.geometry.attributes) g.setAttribute(k, src.geometry.attributes[k]); g.instanceCount = shells; src.geometry.computeBoundingBox(); const unit = src.geometry.boundingBox.max.z - src.geometry.boundingBox.min.z;   // her length in the model's own units
+  const m = new THREE.MeshStandardMaterial({ map, roughness: .78, alphaToCoverage: true }), u = { uLen: { value: len }, uHair: { value: unit * .0175 }, uN: { value: shells }, uH: { value: unit } };
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform sampler2D uLen; uniform float uHair, uN, uH; varying float vH, vL; varying vec2 vF;")
+      .replace("#include <skinning_vertex>", `#include <skinning_vertex>
+        vH = (float(gl_InstanceID) + 1.0) / uN; vL = texture2D(uLen, uv).r; vF = uv;
+        { vec3 nn = normalize(objectNormal), lie = mix(vec3(0.0, -1.0, -.15), vec3(0.0, -.25, -1.0), smoothstep(.22, .36, position.y / uH)); lie = mat3(skinMatrix) * lie; lie = normalize(lie - nn * dot(lie, nn) + nn * .001);
+          transformed += (nn * vH * .72 + lie * vH * vH * .85) * uHair * vL; }`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+        varying float vH, vL; varying vec2 vF; float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+        { if (vL < .06) discard; vec2 q = vF * 540.0, id = floor(q), f = fract(q) - .5; float r = h2(id), tall = .35 + .65 * h2(id + 7.1), far = clamp(max(fwidth(q.x), fwidth(q.y)) * .9 - .25, 0.0, 1.0);
+          f += (vec2(h2(id + 1.7), h2(id + 3.3)) - .5) * .5; float strand = smoothstep(.0, .22, .52 * (1.0 - vH / tall) + .06 - length(f)), soft = 1.0 - vH * .92;
+          diffuseColor.a = mix(strand, soft * soft, far); if (diffuseColor.a < .08) discard;
+          diffuseColor.rgb *= mix(.42, 1.12, pow(vH, .7)) * (.8 + .4 * r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .80, .60), .16 * vH * vH); }`)
+      .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+        reflectedLight.directDiffuse *= mix(1.0, 1.35, vH); reflectedLight.directSpecular *= .35;`); };
+  m.customProgramCacheKey = () => "coat"; const me = new THREE.SkinnedMesh(g, m); me.name = "coat"; me.frustumCulled = false; me.castShadow = false; me.receiveShadow = true; me.position.copy(own.position); me.quaternion.copy(own.quaternion); me.scale.copy(own.scale); own.parent.add(me);
+  me.bind(new THREE.Skeleton(bones, src.skeleton.boneInverses), src.bindMatrix); me.raycast = () => {}; return me;
 }
