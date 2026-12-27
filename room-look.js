@@ -26,6 +26,9 @@ export function baked(m, area, { keep = 0, gain = 1, box = false } = {}) {
       { vec3 rel = vRoom - uO; vec2 q = (uCell + clamp(vec2(dot(rel, uU), dot(rel, uV)), .004, .996)) / vec2(3.0, 2.0);
         vec3 d = texture2D(uDay, q).rgb, n = texture2D(uNight, q).rgb;
         vec3 lit = mix(d * d * uGain.x, n * n * uGain.y, uK) * 6.0 * uOwn * material.diffuseColor;
+        // the grain of the plaster, lit from the side by the lamp at night and by the window by day
+        vec3 from = normalize(mix(vec3(24.0, 14.0, 9.0), vec3(0.4, 13.5, 1.5), uK) - vRoom), nL = normalize((viewMatrix * vec4(from, 0.0)).xyz);
+        lit *= clamp(1.0 + (dot(normal, nL) - dot(nonPerturbedNormal, nL)) * 1.1, 0.55, 1.5);
         reflectedLight.directDiffuse *= mix(1.0, uKeep, uOn); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, lit, uOn); }`);
     // reflections that line up with the room: the ray is followed to the wall it meets, instead of to infinity
     if (box) s.fragmentShader = s.fragmentShader.replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace("vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );",
