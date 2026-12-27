@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import * as Look from "./room-look.js?v=246";
+import * as Look from "./room-look.js?v=247";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";

@@ -1263,7 +1263,7 @@ New sections in tools/handovo/case.html (all `data-new="…"`, 38 → 43 section
 - tools/fairshare/ belongs to the old layout.
 - v245: Altogether page: numbers on the cover, whole "g", sprayed lists instead of thin-line tables, more motion (tap Alto, mood changes, the two halves join). New card cover and og.jpg.
 
-## 27 Dec 2026 (late night): the room up close, the assistant, the arrival (NOT PUBLISHED: branch `desk-life`)
+## 27 Dec 2026 (late night): the room up close, the assistant, the arrival (v247)
 - **Assistant** (`assistant.js`): the mascot head at the bottom left. Answers from a fixed set of facts on the page; no server and no AI model, nothing is sent. Its head has no pencil (`assets/mascot/a-*.webp`, from `portfolio/mascot/web_agent.py`); the loading page keeps the pencil head.
 - **Arrival** (`enter()`, `stepArrival()` in main.js): the head leaves the loading page and flies to its corner, the room starts dim, the lamp catches with two soft stutters, the laptop wakes, the camera comes in low past the plant (3.6 s). Any click or key lights the room at once. Reduced motion, shared links and "skip" use the plain fly-in.
 - **Objects**: `tools/room-bake/props.py` now also makes the notebooks, pencil, phone body, switch board, cubby keyboard and charger. In main.js: laptop keys with a real layout and backlit letters, folders cut in one piece with their tabs, stitched desk mat, rolled-paper poster, cotton curtains, window sill and handle, bulb holder, darker rug.
