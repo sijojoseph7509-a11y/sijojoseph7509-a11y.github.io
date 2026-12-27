@@ -11,8 +11,10 @@ def clean(a):   # fireflies out, then a light blur
 N = ['back', 'floor', 'ceil', 'left', 'right', 'desk']; P = d['back_lamp'].shape[0]
 for name, w in MIX.items():
     ch = {n: sum(clean(d[f'{n}_{k}']) * v for k, v in w.items()) for n in N}
+    for n in N: g = ch[n].mean(2, keepdims=True); ch[n] = g + (ch[n] - g) * (.62 if name == 'night' else .85)      # the camera's white balance
     ref = np.median(ch['back'].mean(2)); print(name, {n: round(float(np.median(c.mean(2)) / ref), 2) for n, c in ch.items()})
     A = np.zeros((2 * P, 3 * P, 3))
     for i, n in enumerate(N): A[(i // 3) * P:(i // 3 + 1) * P, (i % 3) * P:(i % 3 + 1) * P] = ch[n] / ref
+    if name == 'night': A = np.where(A > 1.2, 1.2 + (A - 1.2) * .42, A)   # the pool of light behind the lamp, without burning out
     img = np.sqrt(np.clip(A / 6, 0, 1))                             # the page squares it again and multiplies by 6
     Image.fromarray((img[::-1] * 255 + .5).astype('u1')).save(f'{OUT}/light-{name}.webp', quality=90, method=6)

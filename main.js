@@ -366,7 +366,7 @@ const DESK_H = 14.8;                                   // ≈ 74 cm
 const X0 = TABLE.x - TABLE.w / 2, X1 = TABLE.x + TABLE.w / 2, Z0 = TABLE.z - TABLE.d / 2, Z1 = TABLE.z + TABLE.d / 2;
 const wood = Look.woodTextures(false), woodUp = Look.woodTextures(true);   // grain along the top, and upright on the panels
 const woodMat = (t) => mat(0x544a45, { map: t.map, bumpMap: t.map, bumpScale: 0.6, roughness: 0.85, roughnessMap: t.rough, clearcoat: 0.12, clearcoatRoughness: 0.45 });
-const laminate = woodMat(woodUp), deskTopMat = woodMat(wood);
+const laminate = woodMat(woodUp), deskTopMat = Look.baked(woodMat(wood), "desk", { keep: 1, gain: 0.4, box: true });
 const deskPart = (w, h, d, x, y, z, m = laminate) => { const p = rbox(w, h, d, 0.08, m, 3); p.position.set(x, y, z); scene.add(p); return p; };
 const LEG_Y = -(DESK_H + TABLE.t) / 2, LEG_H = DESK_H - TABLE.t;
 deskPart(TABLE.w, TABLE.t, TABLE.d, TABLE.x, -TABLE.t / 2, TABLE.z, deskTopMat);            // top
@@ -1293,14 +1293,15 @@ const SUN_DIR = new THREE.Vector3(-1, -2.2, -0.3).normalize();   // steep enough
 const toFloor = (y, z) => { const t = (y - (FLOOR_Y + 0.04)) / -SUN_DIR.y; return new THREE.Vector3(WX + SUN_DIR.x * t, FLOOR_Y + 0.04, z + SUN_DIR.z * t); };
 const WQ = [[WIN_Y1, GAP_Z0], [WIN_Y1, GAP_Z1], [WIN_Y0, GAP_Z1], [WIN_Y0, GAP_Z0]].map(([y, z]) => new THREE.Vector3(WX, y, z));
 const FQ = WQ.map((v) => toFloor(v.y, v.z));
-// light shaft: the four sides of the beam, bright at the window, fading toward the floor (additive, no depth write)
-const shaftGeo = new THREE.BufferGeometry(), sp = [], sc = [];
-const warm = [0.5, 0.42, 0.3], faint = [0.05, 0.04, 0.03];
-for (let i = 0; i < 4; i++) { const a = WQ[i], b = WQ[(i + 1) % 4], c = FQ[(i + 1) % 4], d = FQ[i];
-  for (const [v, col] of [[a, warm], [b, warm], [c, faint], [a, warm], [c, faint], [d, faint]]) { sp.push(v.x, v.y, v.z); sc.push(...col); } }
-shaftGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); shaftGeo.setAttribute("color", new THREE.Float32BufferAttribute(sc, 3));
-const shaftMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-const shaft = new THREE.Mesh(shaftGeo, shaftMat); shaft.renderOrder = 5; scene.add(shaft);
+// light shaft: thin sheets of lit air across the window, each fading at its edges and towards the floor, so the beam has no hard side
+const SHEETS = 18, sp = [], su = [];
+for (let i = 0; i < SHEETS; i++) { const z = GAP_Z0 + (GAP_Z1 - GAP_Z0) * (i + 0.5) / SHEETS, a = new THREE.Vector3(WX, WIN_Y1, z), b = new THREE.Vector3(WX, WIN_Y0, z), c = toFloor(WIN_Y0, z), d = toFloor(WIN_Y1, z), e = Math.sin((i + 0.5) / SHEETS * Math.PI);
+  for (const [v, x, y] of [[a, 0, 1], [b, 0, 0], [c, 1, 0], [a, 0, 1], [c, 1, 0], [d, 1, 1]]) { sp.push(v.x, v.y, v.z); su.push(x, y, e); } }
+const shaftGeo = new THREE.BufferGeometry(); shaftGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3)); shaftGeo.setAttribute("aE", new THREE.Float32BufferAttribute(su, 3));
+const shaftMat = new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color() }, uA: { value: 0 } },
+  vertexShader: "attribute vec3 aE; varying vec3 vE; void main() { vE = aE; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "varying vec3 vE; uniform vec3 uC; uniform float uA; void main() { float e = smoothstep(0.0, 0.32, vE.y) * smoothstep(1.0, 0.68, vE.y) * vE.z; gl_FragColor = vec4(uC, uA * e * pow(1.0 - vE.x, 1.3)); }" });
+const shaft = new THREE.Mesh(shaftGeo, shaftMat); shaft.renderOrder = 5; shaft.frustumCulled = false; scene.add(shaft);
 // the patch of sun on the floor (soft-edged)
 const patchTex = canvasTex(256, 256, (g, w, h) => { g.filter = "blur(13px)"; g.fillStyle = "#fff"; g.fillRect(26, 26, w - 52, h - 52); }).tex;
 const patchGeo = new THREE.BufferGeometry();
@@ -1311,23 +1312,23 @@ const sunPatch = new THREE.Mesh(patchGeo, patchMat); sunPatch.renderOrder = 4; s
 // the look of each time of day
 const LOOK = {
   day:   { sun: 1.5, sunC: 0xfff0d6, hemi: 0.62, hemiG: 0x4a3a33, rim: 0.3, lamp: 28, glow: 0.55, exp: 1.02, shaft: 0.14, shaftC: 0xfff4e0, patch: 0.2, patchC: 0xffe2b8 },
-  night: { sun: 0.16, sunC: 0x7f96ff, hemi: 0.07, hemiG: 0x120f14, rim: 0.05, lamp: 70, glow: 1, exp: 0.98, shaft: 0.05, shaftC: 0x8fa8ff, patch: 0.1, patchC: 0x9db3ff }   // a real night: the warm pendant does the work, corners fall into shadow
+  night: { sun: 0.16, sunC: 0x7f96ff, hemi: 0.07, hemiG: 0x120f14, rim: 0.05, lamp: 105, glow: 1, exp: 0.98, shaft: 0.05, shaftC: 0x8fa8ff, patch: 0.1, patchC: 0x9db3ff }   // a real night: the warm pendant does the work, corners fall into shadow
 };
 sun.position.copy(SUN_DIR).multiplyScalar(-45);                           // the key light now comes from the window
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 const mixC = (out, a, b, k) => out.copy(_c1.setHex(a)).lerp(_c2.setHex(b), k);
-let roomEnv = null; const ENV_GAIN = { day: 1, night: 1 };   // reflections of this room (Look.photographRoom), day and night
+let roomEnv = null; const ENV_GAIN = { day: 1.15, night: 1.1 };   // reflections of this room (Look.photographRoom), day and night
 const dustPts = Look.dust(TOUCH ? 90 : 200); scene.add(dustPts); if (reduced) dustPts.visible = false;
 // a plant leaning into the picture from close to the camera, out of focus; it gives the desk something to sit behind
-const leafMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false }), leaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), leafMat);
-leaf.renderOrder = 20; leaf.visible = false; scene.add(leaf);
-new THREE.TextureLoader().load(asset("assets/room/leaf.webp"), (t) => { t.colorSpace = THREE.SRGBColorSpace; leafMat.map = t; leafMat.needsUpdate = true; leaf.userData.ready = true; });
+const nearMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false }), nearLeaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), nearMat);
+nearLeaf.renderOrder = 20; nearLeaf.visible = false; scene.add(nearLeaf);
+new THREE.TextureLoader().load(asset("assets/room/leaf.webp"), (t) => { t.colorSpace = THREE.SRGBColorSpace; nearMat.map = t; nearMat.needsUpdate = true; nearLeaf.userData.ready = true; });
 const _lr = new THREE.Vector3(), _lu = new THREE.Vector3(), _ld = new THREE.Vector3();
 function placeLeaf() {   // bottom left of the opening view, 5 units in front of the lens
   _ld.subVectors(HOME.target, HOME.pos).normalize(); _lr.crossVectors(_ld, camera.up).normalize(); _lu.crossVectors(_lr, _ld);
   const h = 5 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = h * camera.aspect, S = 1.25 * h;
-  leaf.scale.set(S * 0.82, S, 1); leaf.position.copy(HOME.pos).addScaledVector(_ld, 5).addScaledVector(_lr, -w + S * 0.14).addScaledVector(_lu, -h + S * 0.2);
-  leaf.lookAt(HOME.pos); leaf.userData.fits = camera.aspect > 1.15;
+  nearLeaf.scale.set(S, S * 0.392, 1); nearLeaf.position.copy(HOME.pos).addScaledVector(_ld, 5).addScaledVector(_lr, -w + S * 0.2).addScaledVector(_lu, -h + S * 0.16);
+  nearLeaf.lookAt(HOME.pos); nearLeaf.userData.fits = camera.aspect > 1.15;
 }
 let dayMix = 0, dayTarget = 0;   // 0 = day, 1 = night
 function applyDay(k) {
@@ -1338,9 +1339,9 @@ function applyDay(k) {
   lampLight.intensity = f(D.lamp, N.lamp); glowSprite.material.opacity = f(D.glow, N.glow);
   renderer.toneMappingExposure = f(D.exp, N.exp);
   if (roomEnv) { scene.environment = k > 0.5 ? roomEnv.night : roomEnv.day; scene.environmentIntensity = f(ENV_GAIN.day, ENV_GAIN.night); } else scene.environmentIntensity = f(1, 0.32);
-  Look.light.uK.value = k; dustPts.material.uniforms.uK.value = k; halo.material.opacity = f(0.05, 0.34); leafMat.color.setRGB(f(0.95, 0.5), f(0.95, 0.42), f(0.9, 0.36));
+  Look.light.uK.value = k; dustPts.material.uniforms.uK.value = k; halo.material.opacity = f(0.04, 0.2); nearMat.color.setRGB(f(0.95, 0.5), f(0.95, 0.42), f(0.9, 0.36));
   glow.intensity = f(1.2, 3.2);   // the ambient light from the room itself dims at night too
-  shaftMat.opacity = f(D.shaft, N.shaft); mixC(shaftMat.color, D.shaftC, N.shaftC, k);
+  shaftMat.uniforms.uA.value = f(0.05, 0.012); mixC(shaftMat.uniforms.uC.value, D.shaftC, N.shaftC, k);
   patchMat.opacity = f(D.patch, N.patch); mixC(patchMat.color, D.patchC, N.patchC, k);
   winViewMat.uniforms.uMix.value = k;   // v157: the window photo grades from day to moonlit night
   for (const c of [curtainL, curtainR]) c.material.emissiveIntensity = (1 - k) * 0.22;   // sunlight glowing through the linen
@@ -2098,26 +2099,26 @@ setProgress(50 + modelFrac * 45, "loading models…");
 const attempt = (load) => load().catch((err) => { console.warn("Model failed, retrying:", err); return load(); });
 let sijo = null, guideOff = false; const guide = $("#guide");
 async function loadSijo() {   // Sijo's mascot, a small vinyl figure at the front right corner of the desk
-  const o = Look.mascot(await loadGLB(MODEL.sijo)), S = 0.6; o.scale.setScalar(S); o.userData.y0 = 3.185 * S; o.position.set(8.15, o.userData.y0, 4.9); o.rotation.y = -0.38;
-  contact(8.15, DESK_Y, 4.98, 1.9, 1.7, 0.5); sijo = o; reveal(o);
+  const o = Look.mascot(await loadGLB(MODEL.sijo)), S = 0.72; o.scale.setScalar(S); o.userData.y0 = 3.185 * S; o.position.set(8.1, o.userData.y0, 4.7); o.rotation.y = -0.38;
+  contact(8.1, DESK_Y, 4.8, 2.2, 2, 0.55); sijo = o; reveal(o);
   const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.3, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); box.position.y = -0.55; o.add(box);
   interactive(o, "Me, in vinyl. Shall I show you my work?", () => { o.userData.hop(); Sound.click(); guideDone(); setTimeout(() => boot("work"), 380); });
 }
 function guideDone() { guideOff = true; guide.hidden = true; }
 guide.addEventListener("click", () => { guideDone(); if (sijo) sijo.userData.hop(); setTimeout(() => boot("work"), 380); });
-const _look = new THREE.Vector3(), _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 }; let arrivedAt = 0;
+const _gaze = new THREE.Vector3(), _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 }; let arrivedAt = 0;
 if (!TOUCH) addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = 1 - e.clientY / innerHeight * 2; mouse.at = performance.now(); }, { passive: true });
 function stepSijo(now, dt, t) {
   if (!sijo) return; const u = sijo.userData, since = arrivedAt ? (now - arrivedAt) / 1000 : 0;
   if (u.asleep() && since > 1.7) u.wake();
-  if (since > 4.6 && since < 6.2) screen.getWorldPosition(_look);                                       // a glance at the laptop: that is where the work is
-  else if (now - mouse.at < 6000 && since > 6.2) { _look.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize(); sijo.getWorldPosition(_lk2); _look.multiplyScalar(camera.position.distanceTo(_lk2) * 0.6).add(camera.position); }
-  else _look.copy(camera.position);
-  u.update(reduced ? 1 : dt / 1000, reduced ? 0 : t, sijo.worldToLocal(_look));
+  if (since > 4.6 && since < 6.2) screen.getWorldPosition(_gaze);                                       // a glance at the laptop: that is where the work is
+  else if (now - mouse.at < 6000 && since > 6.2) { _gaze.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize(); sijo.getWorldPosition(_lk2); _gaze.multiplyScalar(camera.position.distanceTo(_lk2) * 0.6).add(camera.position); }
+  else _gaze.copy(camera.position);
+  u.update(reduced ? 1 : dt / 1000, reduced ? 0 : t, sijo.worldToLocal(_gaze));
   const show = !guideOff && since > 3.2 && since < 16 && !booting && !tween && !roomView && !dragging; if (guide.hidden === show) guide.hidden = !show;
   if (show) { _lk2.set(0, 2.15, 0); sijo.localToWorld(_lk2).project(camera); const x = Math.min(innerWidth - guide.offsetWidth / 2 - 10, (_lk2.x + 1) / 2 * innerWidth); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 10}px) translate(-50%, -100%)`; }
 }
-const loadLight = () => Look.loadLight(asset).then(() => { Look.light.uOn.value = 1; oldShade.forEach((o) => (o.visible = false)); sunPatch.visible = false; shadowDirty = true; });
+const loadLight = () => Look.loadLight(asset).then(() => { Look.light.uOn.value = 1; Look.light.uGain.value.set(1.45, 0.36); oldShade.forEach((o) => (o.visible = false)); sunPatch.visible = false; shadowDirty = true; });
 // the football keeps a soft shadow under it as it rolls and jumps
 const ballShadow = contact(-4.5, FLOOR_Y + 0.04, 6.2, 4.4, 4.4, 0);
 // the view leans a little with the mouse: added just for the drawing, so dragging, zooming and clicking are not affected
@@ -2126,7 +2127,7 @@ function draw(f) {
   if (ball) { const h = Math.max(0, ball.position.y - ballY0); ballShadow.position.x = ball.position.x; ballShadow.position.z = ball.position.z; ballShadow.material.opacity = 0.5 / (1 + h * 0.5); }
   const free = !TOUCH && !reduced && !STILL && !debugCam && entered && !booting && !dragging;
   mouse.ex += ((free ? mouse.x : 0) - mouse.ex) * Math.min(1, 0.035 * f); mouse.ey += ((free ? mouse.y : 0) - mouse.ey) * Math.min(1, 0.035 * f);
-  const d = camera.position.distanceTo(HOME.pos), op = leaf.userData.ready && leaf.userData.fits && entered && !debugCam ? Math.max(0, 1 - d / 7) : 0; leafMat.opacity += (op * 0.96 - leafMat.opacity) * Math.min(1, 0.08 * f); leaf.visible = leafMat.opacity > 0.01;
+  const d = camera.position.distanceTo(HOME.pos), op = nearLeaf.userData.ready && nearLeaf.userData.fits && entered && !debugCam ? Math.max(0, 1 - d / 7) : 0; nearMat.opacity += (op * 0.96 - nearMat.opacity) * Math.min(1, 0.08 * f); nearLeaf.visible = nearMat.opacity > 0.01;
   if (Math.abs(mouse.ex) + Math.abs(mouse.ey) < 1e-3) { renderer.render(scene, camera); return; }
   _pp.copy(camera.position); _pq.copy(camera.quaternion);
   const k = camera.position.distanceTo(controls.target); _par.set(mouse.ex * 0.045 * k, mouse.ey * 0.022 * k, 0).applyQuaternion(camera.quaternion); camera.position.add(_par); camera.lookAt(controls.target);
@@ -2143,7 +2144,7 @@ await Promise.race([models, new Promise((r) => setTimeout(r, Math.max(0, 5000 - 
 /* ───────────────────────── Start ───────────────────────── */
 drawScreen(0); placeLeaf();
 function photograph() {   // reflections of this room instead of a studio
-  try { roomEnv = Look.photographRoom(renderer, scene, { hide: [leaf, dustPts, shaft, halo, glowSprite, windowHit], setMix: (k) => applyDay(k), boost: (on, k) => { bulb.material.color.setHex(0xffd39a).multiplyScalar(on ? 14 : 1); winViewMat.uniforms.uBoost.value = on ? (k ? 1.5 : 3.2) : 1; } }); } catch (e) { console.warn("Room reflections skipped:", e); }
+  try { roomEnv = Look.photographRoom(renderer, scene, { hide: [nearLeaf, dustPts, shaft, halo, glowSprite, windowHit], setMix: (k) => applyDay(k), boost: (on, k) => { bulb.material.color.setHex(0xffd39a).multiplyScalar(on ? 14 : 1); winViewMat.uniforms.uBoost.value = on ? (k ? 1.5 : 3.2) : 1; } }); } catch (e) { console.warn("Room reflections skipped:", e); }
   applyDay(dayMix); shadowDirty = true;
 }
 if (!SOFTWARE_GL) photograph();
