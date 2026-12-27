@@ -118,7 +118,7 @@ body { transition: background-color .7s var(--ease); }
 @keyframes quoteIn { from { opacity: 0; transform: translateY(6px); } }
 .loader-pct { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .loader { padding: 24px; }
-.loader.ready .loader-bar, .loader.ready .loader-quote { display: none; }
+
 /* the greeting: Malayalam first (Sijo is from Kerala), English under it */
 .hello { margin: -18px 0 0; display: grid; justify-items: center; gap: 4px; text-align: center; }
 .hello-ml { font: 500 17px/1.3 "Noto Sans Malayalam Hello", "Noto Sans Malayalam", "Malayalam Sangam MN", "Kartika", sans-serif; color: #c7c7cc; letter-spacing: .04em;
@@ -1236,31 +1236,31 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 @media (prefers-reduced-motion: reduce) { .case-dock, .case-dock.on { transition: none; transform: none; } }
 
 /* ───────── the loading page: Sijo's mascot, the bar under him, then Enter in the bar's place ───────── */
-.loader, .loader.ready { display: grid; place-content: center; place-items: center; gap: clamp(18px, 4vh, 40px); padding: 20px; background: #ffc24a; overflow: hidden; }
+.loader, .loader.ready { display: grid; place-content: center; place-items: center; gap: clamp(18px, 4vh, 40px); padding: 20px; background: #7fab83; overflow: hidden; }
 .loader .loader-inner, .loader.ready .loader-inner { display: grid; justify-items: center; gap: 0; width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.mascot { position: relative; width: min(330px, 74vw, 46vh); aspect-ratio: 644 / 604; --ex: 0; --ey: 0; transform-origin: 50% 92%; animation: mcNod 3.6s ease-in-out infinite; }
+.mascot { position: relative; width: min(350px, 76vw, 48vh); aspect-ratio: 650 / 651; --ex: 0; --ey: 0; transform-origin: 50% 92%; animation: mcNod 3.6s ease-in-out infinite; }
 .mascot img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mc-awake, .mc-closed, .mc-eyes { opacity: 0; }
 .mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp") center / 100% 100% no-repeat; }
-.mc-eyes i { position: absolute; top: 51.7%; left: 39.8%; width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0 13%, #17120f 17%); transform: translate(calc(var(--ex) * 34%), calc(var(--ey) * 20%)); }
-.mc-eyes i + i { left: 60%; }
+.mc-eyes i { position: absolute; top: 57.6%; left: 41.2%; width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0 13%, #17120f 17%); transform: translate(calc(var(--ex) * 62%), calc(var(--ey) * 22%)); }
+.mc-eyes i + i { left: 58.6%; }
 .awake .mascot { animation: mcWake .7s cubic-bezier(.3, 1.5, .5, 1) both; }
 .awake .mc-sleepy { opacity: 0; } .awake .mc-awake, .awake .mc-eyes { opacity: 1; }
 .awake .mascot.blink .mc-closed { opacity: 1; } .awake .mascot.blink .mc-eyes { opacity: 0; }
 @keyframes mcNod { 0%, 100% { transform: rotate(-1.5deg) translateY(0); } 55% { transform: rotate(2.5deg) translateY(2.2%); } 68% { transform: rotate(1deg) translateY(.4%); } }
 @keyframes mcWake { from { transform: translateY(3%) scale(1.05, .93); } to { transform: none; } }
 /* the bar and Enter share one place; so do the percentage and "Enter with sound" */
-.loader .loader-bar { grid-area: 2 / 1; align-self: center; width: min(230px, 60vw); height: 8px; margin: 0; border-radius: 4px; background: rgba(60, 34, 0, .2); transition: opacity .3s; }
+.loader .loader-bar { grid-area: 2 / 1; align-self: center; width: min(230px, 60vw); height: 8px; margin: 0; border-radius: 4px; background: rgba(10, 40, 20, .22); transition: opacity .3s; }
 .loader .loader-bar i { background: #1a1414; border-radius: 4px; }
-.loader .loader-pct { grid-area: 3 / 1; position: static; width: auto; height: auto; clip: auto; font-size: 14px; font-weight: 500; color: #4a2f00; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.loader .loader-pct { grid-area: 3 / 1; position: static; width: auto; height: auto; clip: auto; font-size: 14px; font-weight: 500; color: #14261a; font-variant-numeric: tabular-nums; transition: opacity .3s; }
 .loader .mascot { grid-area: 1 / 1; margin-bottom: clamp(12px, 3vh, 26px); }
 .loader .intro:not([hidden]) { display: contents; }
 .loader.ready .intro-go { grid-area: 2 / 1; margin: 0; padding: 14px 44px; background: #1a1414; color: #fff; box-shadow: none; }
 .loader.ready .intro-go:hover { filter: none; background: #0a62c9; }
-.loader.ready .intro-quiet { grid-area: 3 / 1; margin: 0; padding: 12px; color: #3a2400; font-size: 14px; }
+.loader.ready .intro-quiet { grid-area: 3 / 1; margin: 0; padding: 12px; color: #14261a; font-size: 14px; }
 .loader.ready .loader-pct { padding: 12px; }
 .loader.ready .intro-title { grid-area: 4 / 1; margin: clamp(8px, 2.4vh, 22px) 0 0; font-size: 26px; color: #1a1414; }
-.loader.ready .intro-role { grid-area: 5 / 1; margin: 4px 0 0; font-size: 16px; color: #4a2f00; }
+.loader.ready .intro-role { grid-area: 5 / 1; margin: 4px 0 0; font-size: 16px; color: #14261a; }
 .loader:not(.awake) .intro-go, .loader:not(.awake) .intro-quiet { opacity: 0; visibility: hidden; }
 .loader.awake .loader-bar, .loader.awake .loader-pct { opacity: 0; visibility: hidden; }
 .loader.awake .intro-go { animation: mcWake .5s cubic-bezier(.3, 1.5, .5, 1) both; }

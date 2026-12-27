@@ -11,7 +11,7 @@ const pg = await b.newPage(); await pg.setViewport({ width: 1440, height: 900 })
 const errs = []; pg.on("pageerror", (e) => errs.push(e.message)); pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await pg.goto(url + "?x=" + Date.now()); await pg.waitForFunction(() => window.Desk && Desk.state().started && Desk.state().cat, { timeout: 60000 });
-await pg.click("#introGo").catch(() => {}); await sleep(2500); await pg.evaluate(() => document.getElementById("coach")?.remove());
+await pg.waitForSelector(".loader.awake", { timeout: 9000 }).catch(() => {}); await sleep(400); await pg.click("#introGo").catch(() => {}); await sleep(2500); await pg.evaluate(() => document.getElementById("coach")?.remove());
 if ((mode === "night") !== (await pg.evaluate(() => Desk.state().night))) { await pg.evaluate(() => Desk.toggleDay()); await sleep(2300); }
 for (const v of views.length ? views : ["home", "room"]) {
   if (v === "home") { await pg.screenshot({ path: `${out}_home.png` }); continue; }
