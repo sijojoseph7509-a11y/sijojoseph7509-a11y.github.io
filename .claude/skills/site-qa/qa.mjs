@@ -29,8 +29,9 @@ async function page({ mobile = false, route } = {}) {
 // waits for the desk, then taps "Enter" on the welcome screen (pass enter=false to stay on it)
 async function ready(p, ms = 60000, enter = true) {
   await p.waitForFunction(() => window.Desk && Desk.state().started, { timeout: ms, polling: 100 });
+  await p.waitForSelector("#loader.awake, #loader.done", { timeout: 20000 }).catch(() => {}); await sleep(300);   // the mascot wakes, then the Enter button appears
   if (enter && await p.$eval("#intro", (e) => !e.hidden).catch(() => false)) {
-    await p.click("#introGo"); await p.waitForFunction(() => document.getElementById("loader").classList.contains("done"));
+    await p.waitForSelector(".loader.awake"); await sleep(300); await p.click("#introGo"); await p.waitForFunction(() => document.getElementById("loader").classList.contains("done"));
     await sleep(2400);   // v140: Enter flies the camera from the blurred room view to the desk (2.2 s)
   }
 }

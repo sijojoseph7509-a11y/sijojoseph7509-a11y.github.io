@@ -249,6 +249,7 @@ scene.add(sun);
 const rim = new THREE.DirectionalLight(0xc8d4ff, 0.5);
 rim.position.set(10, 6, -8);
 scene.add(rim);
+const fill = new THREE.PointLight(0xffd2a0, 0, 26, 1.6); fill.position.set(3.5, 9, 13); scene.add(fill);   // the room's bounce back onto the front of things at night
 
 /* ───────────────────────── Helpers ───────────────────────── */
 const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -1335,7 +1336,7 @@ function applyDay(k) {
   const D = LOOK.day, N = LOOK.night, f = (a, b) => a + (b - a) * k;
   sun.intensity = f(D.sun, N.sun); mixC(sun.color, D.sunC, N.sunC, k);
   hemi.intensity = f(D.hemi, N.hemi); mixC(hemi.groundColor, D.hemiG, N.hemiG, k);
-  rim.intensity = f(D.rim, N.rim);
+  rim.intensity = f(D.rim, N.rim); fill.intensity = f(0, 34);
   lampLight.intensity = f(D.lamp, N.lamp); glowSprite.material.opacity = f(D.glow, N.glow);
   renderer.toneMappingExposure = f(D.exp, N.exp);
   if (roomEnv) { scene.environment = k > 0.5 ? roomEnv.night : roomEnv.day; scene.environmentIntensity = f(ENV_GAIN.day, ENV_GAIN.night); } else scene.environmentIntensity = f(1, 0.32);
@@ -2099,8 +2100,8 @@ setProgress(50 + modelFrac * 45, "loading models…");
 const attempt = (load) => load().catch((err) => { console.warn("Model failed, retrying:", err); return load(); });
 let sijo = null, guideOff = false; const guide = $("#guide");
 async function loadSijo() {   // Sijo's mascot, a small vinyl figure at the front right corner of the desk
-  const o = Look.mascot(await loadGLB(MODEL.sijo)), S = 0.72; o.scale.setScalar(S); o.userData.y0 = 3.185 * S; o.position.set(8.1, o.userData.y0, 4.7); o.rotation.y = -0.38;
-  contact(8.1, DESK_Y, 4.8, 2.2, 2, 0.55); sijo = o; reveal(o);
+  const o = Look.mascot(await loadGLB(MODEL.sijo)), S = 0.72; o.scale.setScalar(S); o.userData.y0 = 3.185 * S; const x = camera.aspect < 0.9 ? 1.5 : 8.1, z = x < 5 ? 5.9 : 4.7; o.position.set(x, o.userData.y0, z); o.rotation.y = x > 5 ? -0.38 : -0.2;   // on a tall phone screen the corner is out of view, so he stands on the mat
+  contact(x, DESK_Y + 0.07, z + 0.1, 2.2, 2, 0.55); sijo = o; reveal(o);
   const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.3, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); box.position.y = -0.55; o.add(box);
   interactive(o, "Me, in vinyl. Shall I show you my work?", () => { o.userData.hop(); Sound.click(); guideDone(); setTimeout(() => boot("work"), 380); });
 }
@@ -2115,7 +2116,7 @@ function stepSijo(now, dt, t) {
   else if (now - mouse.at < 6000 && since > 6.2) { _gaze.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize(); sijo.getWorldPosition(_lk2); _gaze.multiplyScalar(camera.position.distanceTo(_lk2) * 0.6).add(camera.position); }
   else _gaze.copy(camera.position);
   u.update(reduced ? 1 : dt / 1000, reduced ? 0 : t, sijo.worldToLocal(_gaze));
-  const show = !guideOff && since > 3.2 && since < 16 && !booting && !tween && !roomView && !dragging; if (guide.hidden === show) guide.hidden = !show;
+  const show = !guideOff && camera.aspect > 1 && since > 3.2 && since < 16 && !booting && !tween && !roomView && !dragging && !debugCam; if (guide.hidden === show) guide.hidden = !show;
   if (show) { _lk2.set(0, 2.15, 0); sijo.localToWorld(_lk2).project(camera); const x = Math.min(innerWidth - guide.offsetWidth / 2 - 10, (_lk2.x + 1) / 2 * innerWidth); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 10}px) translate(-50%, -100%)`; }
 }
 const loadLight = () => Look.loadLight(asset).then(() => { Look.light.uOn.value = 1; Look.light.uGain.value.set(1.45, 0.36); oldShade.forEach((o) => (o.visible = false)); sunPatch.visible = false; shadowDirty = true; });
