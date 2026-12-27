@@ -13,7 +13,7 @@ const AREA = {   // corner, one edge, the other edge, cell in the picture (as in
   left: [[X0, Y0, Z1], [0, 0, Z0 - Z1], [0, Y1 - Y0, 0], 0, 1], right: [[X1, Y0, Z0], [0, 0, Z1 - Z0], [0, Y1 - Y0, 0], 1, 1], desk: [[-9.3, 0, 6.6], [19, 0, 0], [0, 0, -10], 2, 1]
 };
 const blank = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1); blank.needsUpdate = true;
-export const light = { uDay: { value: blank }, uNight: { value: blank }, uK: { value: 1 }, uOn: { value: 0 }, uGain: { value: new THREE.Vector2(1, 1) } };
+export const light = { uDay: { value: blank }, uNight: { value: blank }, uK: { value: 1 }, uOn: { value: 0 }, uGain: { value: new THREE.Vector2(1, 1) }, uCage: { value: null }, uCageOn: { value: 0 }, uSpin: { value: 0 }, uLamp: { value: new THREE.Vector3(0.4, 13.9, -0.8) } };
 export function baked(m, area, { keep = 0, gain = 1, box = false } = {}) {
   const [o, u, v, cx, cy] = AREA[area], V3 = (a) => new THREE.Vector3(...a), inv = (a) => { const q = V3(a); return q.divideScalar(q.lengthSq()); };
   const own = { uO: { value: V3(o) }, uU: { value: inv(u) }, uV: { value: inv(v) }, uCell: { value: new THREE.Vector2(cx, cy) }, uKeep: { value: keep }, uOwn: { value: gain } };
@@ -21,11 +21,13 @@ export function baked(m, area, { keep = 0, gain = 1, box = false } = {}) {
     Object.assign(s.uniforms, light, own);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRoom;").replace("#include <project_vertex>", "#include <project_vertex>\nvRoom = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 vRoom; uniform sampler2D uDay, uNight; uniform float uK, uOn, uKeep, uOwn; uniform vec2 uGain, uCell; uniform vec3 uO, uU, uV;`)
+      varying vec3 vRoom; uniform sampler2D uDay, uNight; uniform float uK, uOn, uKeep, uOwn; uniform vec2 uGain, uCell; uniform vec3 uO, uU, uV; uniform samplerCube uCage; uniform vec3 uLamp; uniform float uSpin, uCageOn;`)
       .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
       { vec3 rel = vRoom - uO; vec2 q = (uCell + clamp(vec2(dot(rel, uU), dot(rel, uV)), .004, .996)) / vec2(3.0, 2.0);
         vec3 d = texture2D(uDay, q).rgb, n = texture2D(uNight, q).rgb;
         vec3 lit = mix(d * d * uGain.x, n * n * uGain.y, uK) * 6.0 * uOwn * material.diffuseColor;
+        { vec3 cd = vRoom - uLamp; float cs = cos(uSpin), sn = sin(uSpin); cd = vec3(cd.x * cs - cd.z * sn, cd.y, cd.x * sn + cd.z * cs); float cg = textureLod(uCage, vec3(-cd.x, cd.yz), 1.6).r;
+          lit *= 1.0 - uCageOn * uK * (1.0 - cg) * .62 * smoothstep(30.0, 9.0, length(cd)); }   // the woven lamp's shadow
         // the grain of the plaster, lit from the side by the lamp at night and by the window by day
         vec3 from = normalize(mix(vec3(24.0, 14.0, 9.0), vec3(0.4, 13.5, 1.5), uK) - vRoom), nL = normalize((viewMatrix * vec4(from, 0.0)).xyz);
         lit *= clamp(1.0 + (dot(normal, nL) - dot(nonPerturbedNormal, nL)) * 1.1, 0.55, 1.5);
@@ -94,24 +96,94 @@ export function dust(count) {
 
 /* ── 6. The mascot on the desk: vinyl, 17 cm tall. Dozes until you arrive, then looks up, follows the pointer, blinks ── */
 export function mascot(gltf) {
-  const V = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .42, clearcoat: .55, clearcoatRoughness: .28, ...o });
-  const M = { skin: V(0xc67d50), nose: V(0xcf875c), hair: V(0x17120f, { roughness: .6, clearcoat: .2 }), wool: V(0x0b6ff0, { roughness: .8, clearcoat: 0, sheen: .6, sheenColor: new THREE.Color(0x6fb0ff) }), ye: V(0xffb21c), wood: V(0xe6bf8a), lead: V(0x1b1b1d), met: V(0xc9ccd2, { metalness: 1, roughness: .25 }), rub: V(0xf0706e),
-    lip: V(0xc4604f), in: V(0x3a0f10), tee: V(0xf6f4ef), jean: V(0x33415c), shoe: V(0xf7f7f5), sole: V(0x0a84ff) };
-  const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), NECK = -1.02; head.position.y = NECK; root.add(body, head);
+  const V = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .46, clearcoat: .4, clearcoatRoughness: .35, vertexColors: true, ...o });
+  const M = { skin: V(0xc67d50, { sheen: .35, sheenColor: new THREE.Color(0xff9a6a), sheenRoughness: .5 }), nose: V(0xcf875c), hair: V(0x17120f, { roughness: .7, clearcoat: .12 }), wool: V(0x0b6ff0, { roughness: .92, clearcoat: 0, sheen: 1, sheenRoughness: .45, sheenColor: new THREE.Color(0x5aa6ff) }),
+    lip: V(0xb0584a), tee: V(0xf6f4ef, { roughness: .85, clearcoat: 0 }), jean: V(0x33415c, { roughness: .9, clearcoat: 0 }), shoe: V(0xf7f7f5), sole: V(0x0a84ff) };
+  const root = new THREE.Group(), tilt = new THREE.Group(), PIV = { head: [0, -1.02, 0], body: [0, -2.2, 0], armL: [.42, -1.36, -.04], armR: [-.42, -1.36, -.04], legL: [.27, -2.22, -.05], legR: [-.27, -2.22, -.05] }, P = {};
+  root.add(tilt); tilt.position.y = -3.185; const up = new THREE.Group(); up.position.y = 3.185; tilt.add(up);
+  for (const [k, v] of Object.entries(PIV)) { P[k] = new THREE.Group(); P[k].position.set(...v); up.add(P[k]); } P.brow = new THREE.Group(); P.head.add(P.brow);
   const parts = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; parts.push([o, n]); });
-  for (const [o, n] of parts) { const [w, k] = n.split("__"), h = w === "head", g = o.geometry, me = new THREE.Mesh(g, M[k.replace(/[._]?\d+$/, "")] || M.skin); me.applyMatrix4(o.matrixWorld); if (h) me.position.y -= NECK; (h ? head : body).add(me); me.castShadow = me.receiveShadow = true; }
-  const eyes = [], lids = [], white = V(0xfffdf6, { roughness: .2, clearcoat: 1 }), black = V(0x120d0b, { roughness: .15, clearcoat: 1 }), lidGeo = new THREE.SphereGeometry(.287, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-  for (const s of [-1, 1]) { const at = new THREE.Vector3(s * .272, .18 - NECK, .985), e = new THREE.Group(); e.position.copy(at); e.add(new THREE.Mesh(new THREE.SphereGeometry(.262, 40, 28), white));
-    const p = new THREE.Mesh(new THREE.SphereGeometry(.1, 28, 18), black); p.scale.z = .3; p.position.z = .243; e.add(p); head.add(e); eyes.push(e); const l = new THREE.Mesh(lidGeo, M.skin); l.position.copy(at); head.add(l); lids.push(l); }
-  const st = { yaw: 0, pitch: .34, lid: .5, ex: 0, ey: 0, awake: 0, blink: 0, next: 2, hop: 0 };
-  root.userData = { wake: () => { if (!st.awake) { st.awake = 1; st.hop = 1; } }, hop: () => { st.hop = 1; }, asleep: () => !st.awake,
-    update(dt, t, look) {   // look: where to look, in his own space
-      const a = (c, to, k) => c + (to - c) * (1 - Math.exp(-dt * k)), yaw = st.awake ? Math.atan2(look.x, look.z) : 0, pitch = st.awake ? -Math.atan2(look.y - .2, Math.hypot(look.x, look.z)) : .34 + Math.sin(t * 1.1) * .05;
-      st.yaw = a(st.yaw, THREE.MathUtils.clamp(yaw * .6, -.75, .75), 4); st.pitch = a(st.pitch, THREE.MathUtils.clamp(pitch * .6, -.42, .4), st.awake ? 3.2 : 1.5);
-      st.ex = a(st.ex, THREE.MathUtils.clamp(yaw - st.yaw, -.55, .55), 9); st.ey = a(st.ey, THREE.MathUtils.clamp(pitch - st.pitch, -.3, .3), 9);
+  for (const [o, n] of parts) { const [w, k] = n.split("__"), h = P[w], me = new THREE.Mesh(o.geometry, M[k.replace(/[._]?\d+$/, "")] || M.skin), at = PIV[w] || PIV.head; me.applyMatrix4(o.matrixWorld); me.position.x -= at[0]; me.position.y -= at[1]; me.position.z -= at[2]; h.add(me); me.castShadow = me.receiveShadow = true; }
+  const eyes = [], lids = [], white = V(0xfffdf6, { roughness: .2, clearcoat: 1, vertexColors: false }), black = V(0x120d0b, { roughness: .1, clearcoat: 1, vertexColors: false }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff }), lidM = M.skin.clone(); lidM.vertexColors = false; const lidGeo = new THREE.SphereGeometry(.287, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+  for (const q of [-1, 1]) { const at = new THREE.Vector3(q * .272, 1.2, .985), e = new THREE.Group(); e.position.copy(at); e.add(new THREE.Mesh(new THREE.SphereGeometry(.262, 40, 28), white));
+    const p = new THREE.Mesh(new THREE.SphereGeometry(.122, 28, 18), black); p.scale.z = .3; p.position.z = .238; const g = new THREE.Mesh(new THREE.SphereGeometry(.03, 12, 8), glint); g.position.set(-.04, .045, .275); e.add(p, g); P.head.add(e); eyes.push(e); const l = new THREE.Mesh(lidGeo, lidM); l.position.copy(at); P.head.add(l); lids.push(l); }
+  const st = { yaw: 0, pitch: .34, lid: .5, ex: 0, ey: 0, awake: 0, blink: 0, next: 2, hop: 0, wave: 0, gait: 0, ph: 0, vy: 0, lift: 0, squash: 0, sx: 0, sz: 0, brow: 0 };
+  const a = (c, to, k, dt) => c + (to - c) * (1 - Math.exp(-dt * k)), wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x)), clamp = THREE.MathUtils.clamp;
+  const u = root.userData = { S: 1, x: 0, z: 0, face: 0, goal: null, ground: () => 0, held: false, wake: () => { if (!st.awake) { st.awake = 1; st.hop = 1; } }, asleep: () => !st.awake, hop: () => { st.hop = 1; }, wave: () => { st.wave = 2.4; st.brow = 1; },
+    goTo: (x, z, face) => { u.goal = { x, z, face }; }, walking: () => !!u.goal, pick: () => { u.held = true; u.goal = null; st.wave = 0; st.brow = 1; }, drop: () => { u.held = false; st.vy = 0; },
+    update(dt, t, look) {   // look: a point in the room he looks at
+      let move = 0, turn = 0;
+      if (u.goal && !u.held && st.lift < .02 && st.awake) {   // walk there: turn first, then step
+        const dx = u.goal.x - u.x, dz = u.goal.z - u.z, d = Math.hypot(dx, dz);
+        if (d > .08) { turn = wrap(Math.atan2(dx, dz) - root.rotation.y); const go = clamp(1.25 - Math.abs(turn), 0, 1), v = Math.min(3.1 * go, d * 4 + .4) * dt; u.x += dx / d * Math.min(v, d); u.z += dz / d * Math.min(v, d); move = go; }
+        else { turn = wrap(u.goal.face - root.rotation.y); if (Math.abs(turn) < .06) { u.goal = null; turn = 0; } }
+        root.rotation.y += clamp(turn, -3.6 * dt, 3.6 * dt);
+      }
+      st.gait = a(st.gait, u.held ? 0 : Math.max(move, Math.min(1, Math.abs(turn) * 1.6) * .6), 9, dt); st.ph += dt * (7.5 + 2 * move) * (st.gait > .03 ? 1 : 0);
+      // held in the air, then let go: he falls and lands with a small squash
+      const floor = u.ground(u.x, u.z);
+      if (u.held) st.lift = a(st.lift, 2.3, 9, dt); else if (st.lift > 0) { st.vy -= 34 * dt; st.lift += st.vy * dt; if (st.lift <= 0) { st.lift = 0; st.squash = clamp(-st.vy / 14, .2, 1); st.vy = 0; } }
+      st.squash = a(st.squash, 0, 7, dt); st.hop = Math.max(0, st.hop - dt * 2.2); u.gy = a(u.gy ?? floor, floor, 14, dt);
+      const s1 = Math.sin(st.ph), j = Math.sin(st.hop * Math.PI), sq = st.squash * Math.cos((1 - st.squash) * 9) * .2 - j * .05;
+      root.position.set(u.x, u.gy + 3.185 * u.S + st.lift + j * .55 * u.S + Math.abs(s1) * .10 * st.gait * u.S, u.z);
+      const vx = u.held ? clamp((u.x - (st.px ?? u.x)) / Math.max(dt, .004), -14, 14) : 0; st.px = u.x; st.sx = a(st.sx, -vx * .05, 6, dt);
+      tilt.rotation.set(move * .05, 0, s1 * .075 * st.gait + st.sx); tilt.scale.set(1 + sq * .55, 1 - sq, 1 + sq * .55);
+      // arms and legs
+      st.wave = Math.max(0, st.wave - dt); const wv = Math.min(1, st.wave * 3) * Math.min(1, (2.4 - st.wave) * 4), dang = Math.min(1, st.lift), sw = Math.sin(t * 9) * .12 * dang;
+      P.legL.rotation.x = s1 * .62 * st.gait + sw - dang * .25; P.legR.rotation.x = -s1 * .62 * st.gait - sw - dang * .1; P.armL.rotation.x = -s1 * .5 * st.gait; P.armR.rotation.x = s1 * .5 * st.gait * (1 - wv); P.armL.rotation.z = dang * 1.5 + sw * 2 + Math.sin(t * 1.6) * .015; P.armR.rotation.z = -dang * 1.5 - wv * (2.35 + Math.sin(t * 11) * .3) + sw * 2 - Math.sin(t * 1.6) * .015;
+      P.body.scale.set(1, 1 + Math.sin(t * 1.6) * .006, 1);
+      // head and eyes: the eyes get there first, the head follows
+      const l = root.worldToLocal(look.clone()), yaw = st.awake ? clamp(Math.atan2(l.x, l.z), -2.2, 2.2) : 0, pitch = st.awake ? -Math.atan2(l.y - .2, Math.hypot(l.x, l.z)) : .34 + Math.sin(t * 1.1) * .05, k = Math.abs(yaw) > 1.7 ? .25 : 1;
+      st.yaw = a(st.yaw, clamp(yaw * .7 * k, -.95, .95), 4, dt); st.pitch = a(st.pitch, clamp(pitch * .7, -.42, .4), st.awake ? 3.2 : 1.5, dt);
+      st.ex = a(st.ex, clamp(yaw * k - st.yaw, -.5, .5), 11, dt); st.ey = a(st.ey, clamp(pitch - st.pitch, -.3, .3), 11, dt);
       if (st.awake && t > st.next) { st.blink = 1; st.next = t + 2.4 + Math.random() * 3.6; } st.blink = Math.max(0, st.blink - dt * 7);
-      st.lid = a(st.lid, st.awake ? -.42 : .5, 5); head.rotation.set(st.pitch, st.yaw, Math.sin(t * .7) * .02);
-      eyes.forEach((e) => e.rotation.set(st.ey, st.ex, 0)); lids.forEach((l) => (l.rotation.x = st.lid + (.5 - st.lid) * Math.sin(st.blink * Math.PI)));
-      st.hop = Math.max(0, st.hop - dt * 2.2); const j = Math.sin(st.hop * Math.PI); root.position.y = root.userData.y0 + j * .28; body.scale.set(1 - j * .02, 1 + j * .03 + Math.sin(t * 1.6) * .004, 1 - j * .02); } };
+      st.brow = a(st.brow, st.wave > 0 || u.held ? 1 : 0, 6, dt); P.brow.position.set(0, st.brow * .07, st.brow * .02); st.lid = a(st.lid, st.awake ? -.62 - st.brow * .15 : .5, 5, dt);
+      P.head.rotation.set(st.pitch, st.yaw, Math.sin(t * .7) * .02 - s1 * .05 * st.gait + wv * .1);
+      eyes.forEach((e) => e.rotation.set(st.ey, st.ex, 0)); lids.forEach((l2) => (l2.rotation.x = st.lid + (.5 - st.lid) * Math.sin(st.blink * Math.PI)));
+      u.lift = st.lift + j * .4; } };
   return root;
+}
+
+/* ── the furniture made in Blender (tools/room-bake/props.py) ── */
+export function props(gltf) {
+  const S = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .8, vertexColors: true, ...o }), wood = S(0x9a6a43, { roughness: .55, clearcoat: .15 });
+  const leafM = S(0x2c5a2b, { roughness: .36, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide });
+  const M = { plant__wood: wood, plant__clay: S(0xb4633f, { roughness: .88 }), plant__soil: S(0x2a1d15), plant__stem: S(0x5d5238), plant__leaf: leafM, shelf__wood: wood, shelf__metal: S(0x24211f, { roughness: .4, metalness: .8 }), shelf__booka: S(0x7d2f2c), shelf__bookb: S(0xd9cdb6), shelf__bookc: S(0x27435a), shelf__bookd: S(0xc78a35), shelf__bookp: S(0xefe6d2, { roughness: .95 }),
+    shelf__pot: S(0xeae4d8, { roughness: .5 }), shelf__stem: S(0x5f7a3c), shelf__leaf: S(0x55893f, { roughness: .42, clearcoat: .25, side: THREE.DoubleSide }), tea__cork: S(0xb98d5f, { roughness: .95 }), tea__tea: S(0xa8622e, { roughness: .25, clearcoat: .6 }), tea__glass: S(0xffffff, { roughness: .04, transparent: true, opacity: .26, clearcoat: 1, depthWrite: false }) };
+  const G = { plant: new THREE.Group(), shelf: new THREE.Group(), tea: new THREE.Group() }, list = []; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; list.push([o, n.replace(/[._]?\d+$/, "")]); });
+  for (const [o, n] of list) { const me = new THREE.Mesh(o.geometry, M[n]); me.applyMatrix4(o.matrixWorld); me.receiveShadow = true; me.castShadow = !/glass|plant/.test(n); G[n.split("__")[0]].add(me); }
+  return G;
+}
+
+/* ── a thing close to the camera, out of focus: drawn on its own, blurred like a lens would, laid over the picture ── */
+export function nearFocus(renderer, scene, thing) {
+  const LAYER = 1, rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new THREE.Scene(), size = new THREE.Vector2(), cc = new THREE.Color();
+  const m = new THREE.ShaderMaterial({ uniforms: { tIn: { value: rt.texture }, uR: { value: new THREE.Vector2() }, uA: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: `varying vec2 vUv; uniform sampler2D tIn; uniform vec2 uR; uniform float uA; void main() { vec4 s = vec4(0.0); float w = 0.0;
+      for (int i = 0; i < 56; i++) { float f = (float(i) + .5) / 56.0, r = sqrt(f), a = float(i) * 2.39996; vec4 c = texture2D(tIn, vUv + vec2(cos(a), sin(a)) * r * uR); float k = 1.0 + dot(c.rgb, vec3(.6)); s += c * k; w += k; }
+      s /= w; gl_FragColor = vec4(s.rgb / max(s.a, 1e-4), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor = vec4(gl_FragColor.rgb * s.a, s.a) * uA; }` });
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; qs.add(q); let soft = false;
+  scene.traverse((o) => { if (o.isLight) o.layers.enable(LAYER); });
+  return { split(on) { if (on !== soft) { soft = on; thing.traverse((o) => o.layers.set(on ? LAYER : 0)); } },
+    draw(camera, blur, alpha) {   // blur: radius as a share of the picture's height
+      renderer.getDrawingBufferSize(size); const w = size.x >> 1, h = size.y >> 1; if (rt.width !== w || rt.height !== h) rt.setSize(w, h); m.uniforms.uR.value.set(blur * h / w, blur); m.uniforms.uA.value = alpha;
+      const bg = scene.background, al = renderer.getClearAlpha(), au = renderer.autoClear; renderer.getClearColor(cc); scene.background = null; renderer.setClearColor(0, 0); camera.layers.set(LAYER); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+      renderer.setRenderTarget(null); camera.layers.set(0); scene.background = bg; renderer.setClearColor(cc, al); renderer.autoClear = false; renderer.render(qs, cam); renderer.autoClear = au; } };
+}
+
+/* ── the woven lamp's pattern, seen from its bulb ── */
+export function cagePattern(renderer, cage, bulbY) {
+  const rt = new THREE.WebGLCubeRenderTarget(256, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), sc = new THREE.Scene(), cam = new THREE.CubeCamera(.05, 20, rt), me = new THREE.Mesh(cage.geometry, new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide, toneMapped: false }));
+  sc.background = new THREE.Color(0xffffff); me.position.y = -bulbY; sc.add(me, cam); cam.update(renderer, sc); light.uCage.value = rt.texture; light.uCageOn.value = 1; me.material.dispose();
+}
+
+/* ── steam over the tea ── */
+export function steam() {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uA: { value: .3 } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 vUv; uniform float uT, uA; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
+      void main() { vec2 p = vUv; p.x += (n(vec2(p.y * 2.2 - uT * .35, 3.0)) - .5) * .7 * p.y; float a = n(vec2(p.x * 5.0, p.y * 2.6 - uT * .55)) * n(vec2(p.x * 9.0 + 4.0, p.y * 4.0 - uT * .8)); float e = smoothstep(.5, .1, abs(p.x - .5)) * smoothstep(0.0, .12, vUv.y) * smoothstep(1.0, .35, vUv.y); gl_FragColor = vec4(vec3(1.0, .95, .88), smoothstep(.12, .6, a) * e * uA); }` });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.6), m); o.renderOrder = 6; return o;
 }

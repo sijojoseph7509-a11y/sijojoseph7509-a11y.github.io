@@ -7,7 +7,7 @@ await p.waitForFunction(() => window.Desk && Desk.state().started && Desk.state(
 const out = await p.evaluate(() => {
   const S = Desk.scene, res = []; S.updateMatrixWorld(true);
   S.traverse((o) => {
-    if (!o.isMesh || o.isSkinnedMesh) return; for (let q = o; q; q = q.parent) if (!q.visible) return;
+    if (!o.isMesh || o.isSkinnedMesh) return; for (let q = o; q; q = q.parent) if (!q.visible || q.userData.noBake) return;
     const m = [].concat(o.material)[0]; if (!m || !(m.isMeshStandardMaterial) || (m.opacity < .95 && !(m.transmission > 0))) return;
     const g = o.geometry, P = g.attributes.position, idx = g.index ? Array.from(g.index.array) : [...Array(P.count).keys()], v = o.position.clone();
     const mats = o.isInstancedMesh ? [...Array(o.count).keys()].map((i) => { const x = o.matrixWorld.clone(); o.getMatrixAt(i, x); return x.premultiply(o.matrixWorld); }) : [o.matrixWorld];

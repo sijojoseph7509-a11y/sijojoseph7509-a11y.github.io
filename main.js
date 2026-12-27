@@ -43,7 +43,7 @@ const BUILD = new URL(import.meta.url).searchParams.get("v") || "dev";
 const asset = (u) => `${u}?v=${BUILD}`;
 const MODEL = {
   shea: asset("models/cat/shea.glb"), catDiffuse: asset("models/cat/cat_diffuse.jpg"), catBump: asset("models/cat/cat_bump.jpg"),
-  sijo: asset("models/mascot/sijo.glb"),
+  sijo: asset("models/mascot/desk.glb"), props: asset("models/room/props.glb"),
   ball: asset("models/football/football.glb"), ballColor: asset("models/football/color.jpg"), ballNormal: asset("models/football/normal.jpg"), ballARM: asset("models/football/arm.jpg")
 };
 Object.values(MODEL).forEach((u) => fetchAsset(u).catch(() => {}));
@@ -1320,17 +1320,17 @@ const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 const mixC = (out, a, b, k) => out.copy(_c1.setHex(a)).lerp(_c2.setHex(b), k);
 let roomEnv = null; const ENV_GAIN = { day: 1.15, night: 1.1 };   // reflections of this room (Look.photographRoom), day and night
 const dustPts = Look.dust(TOUCH ? 90 : 200); scene.add(dustPts); if (reduced) dustPts.visible = false;
-// a plant leaning into the picture from close to the camera, out of focus; it gives the desk something to sit behind
-const nearMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false }), nearLeaf = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), nearMat);
-nearLeaf.renderOrder = 20; nearLeaf.visible = false; scene.add(nearLeaf);
-new THREE.TextureLoader().load(asset("assets/room/leaf.webp"), (t) => { t.colorSpace = THREE.SRGBColorSpace; nearMat.map = t; nearMat.needsUpdate = true; nearLeaf.userData.ready = true; });
-const _lr = new THREE.Vector3(), _lu = new THREE.Vector3(), _ld = new THREE.Vector3();
-function placeLeaf() {   // bottom left of the opening view, 5 units in front of the lens
-  _ld.subVectors(HOME.target, HOME.pos).normalize(); _lr.crossVectors(_ld, camera.up).normalize(); _lu.crossVectors(_lr, _ld);
-  const h = 5 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), w = h * camera.aspect, S = 1.25 * h;
-  nearLeaf.scale.set(S, S * 0.392, 1); nearLeaf.position.copy(HOME.pos).addScaledVector(_ld, 5).addScaledVector(_lr, -w + S * 0.2).addScaledVector(_lu, -h + S * 0.16);
-  nearLeaf.lookAt(HOME.pos); nearLeaf.userData.fits = camera.aspect > 1.15;
-}
+let room3d = null, near = null;   // the furniture made in Blender (tools/room-bake/props.py), and the plant by the camera drawn out of focus
+const PLANT_AT = new THREE.Vector3(-13.6, -4, 10.6), tea = Look.steam(); tea.visible = false; tea.position.set(-4.92, 2.5, 1.75); scene.add(tea);
+// a flat-woven cotton rug: stripes, the weave itself, a fringe at both ends
+{ const W = 1536, H = 1024, tex = canvasTex(W, H, (g) => { const R = tileNoise ? Math.random : Math.random; g.clearRect(0, 0, W, H); const e = 46; g.fillStyle = "#cdbfa6"; g.fillRect(e, 0, W - 2 * e, H);
+    const band = (x, w, c) => { g.fillStyle = c; g.fillRect(x, 0, w, H); g.fillRect(W - x - w, 0, w, H); }; band(e + 60, 26, "#7a2b2a"); band(e + 100, 92, "#22384d"); band(e + 206, 14, "#c08a3c"); band(e + 236, 40, "#7a2b2a"); band(e + 420, 12, "#22384d"); band(e + 446, 12, "#22384d");
+    for (let y = 0; y < H; y += 64) for (const x of [e + 146, W - e - 146]) { g.fillStyle = "#d8c9ae"; g.beginPath(); g.moveTo(x, y + 8); g.lineTo(x + 26, y + 32); g.lineTo(x, y + 56); g.lineTo(x - 26, y + 32); g.fill(); g.fillStyle = "#7a2b2a"; g.beginPath(); g.moveTo(x, y + 22); g.lineTo(x + 10, y + 32); g.lineTo(x, y + 42); g.lineTo(x - 10, y + 32); g.fill(); }
+    for (let y = 0; y < H; y += 4) { g.fillStyle = `rgba(20,12,8,${0.05 + R() * 0.12})`; g.fillRect(e, y, W - 2 * e, 1.6); } for (let x = e; x < W - e; x += 5) { g.fillStyle = `rgba(20,12,8,${0.03 + R() * 0.08})`; g.fillRect(x, 0, 1.4, H); }
+    for (let i = 0; i < 90; i++) { const x = e + R() * (W - 2 * e), y = R() * H, q = 30 + R() * 120, rg = g.createRadialGradient(x, y, 0, x, y, q); rg.addColorStop(0, `rgba(${R() > 0.5 ? "255,240,215" : "40,24,14"},.05)`); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(x - q, y - q, 2 * q, 2 * q); }
+    g.lineWidth = 3; for (let y = 5; y < H; y += 9) for (const q of [0, 1]) { g.strokeStyle = `rgb(${205 + R() * 25},${190 + R() * 22},${165 + R() * 20})`; g.beginPath(); const x0 = q ? W - e : e, d = q ? 1 : -1; g.moveTo(x0, y); g.quadraticCurveTo(x0 + d * 22, y + (R() - 0.5) * 8, x0 + d * (34 + R() * 11), y + (R() - 0.5) * 13); g.stroke(); } }).tex;
+  const m = Look.baked(new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.2, roughness: 0.97, alphaTest: 0.4 }), "floor", { gain: 1.1 }), rug = new THREE.Mesh(new THREE.PlaneGeometry(27, 17), m);
+  rug.rotation.x = -Math.PI / 2; rug.rotation.z = 0.035; rug.position.set(1.2, FLOOR_Y + 0.07, 13.6); rug.receiveShadow = true; rug.userData.noBake = true; scene.add(rug); }
 let dayMix = 0, dayTarget = 0;   // 0 = day, 1 = night
 function applyDay(k) {
   const D = LOOK.day, N = LOOK.night, f = (a, b) => a + (b - a) * k;
@@ -1340,9 +1340,9 @@ function applyDay(k) {
   lampLight.intensity = f(D.lamp, N.lamp); glowSprite.material.opacity = f(D.glow, N.glow);
   renderer.toneMappingExposure = f(D.exp, N.exp);
   if (roomEnv) { scene.environment = k > 0.5 ? roomEnv.night : roomEnv.day; scene.environmentIntensity = f(ENV_GAIN.day, ENV_GAIN.night); } else scene.environmentIntensity = f(1, 0.32);
-  Look.light.uK.value = k; dustPts.material.uniforms.uK.value = k; halo.material.opacity = f(0.04, 0.2); nearMat.color.setRGB(f(0.95, 0.5), f(0.95, 0.42), f(0.9, 0.36));
+  Look.light.uK.value = k; dustPts.material.uniforms.uK.value = k; halo.material.opacity = f(0.04, 0.2);
   glow.intensity = f(1.2, 3.2);   // the ambient light from the room itself dims at night too
-  shaftMat.uniforms.uA.value = f(0.05, 0.012); mixC(shaftMat.uniforms.uC.value, D.shaftC, N.shaftC, k);
+  shaftMat.uniforms.uA.value = f(0.055, 0.03); mixC(shaftMat.uniforms.uC.value, D.shaftC, N.shaftC, k);
   patchMat.opacity = f(D.patch, N.patch); mixC(patchMat.color, D.patchC, N.patchC, k);
   winViewMat.uniforms.uMix.value = k;   // v157: the window photo grades from day to moonlit night
   for (const c of [curtainL, curtainR]) c.material.emissiveIntensity = (1 - k) * 0.22;   // sunlight glowing through the linen
@@ -1371,87 +1371,6 @@ setNight(true, true);   // every visit starts at night (Sijo's favourite look); 
 
 
 /* ───────────────────────── Wall lettering ───────────────────────── */
-// Profile card: a floating UI card in the "frosted photo" style, hovering a few cm off the back wall right of the poster:
-// full-bleed photo (assets/card-photo.webp, v155), progressive blur + dark glass at the bottom, white name with a verified seal,
-// a short line about Sijo, two stats and a white pill button. Rounded corners, lit from within like a screen, a thin
-// glass rim, a soft drop shadow on the wall behind it, and a slow drift so it reads as UI, not a print.
-const CARD = { w: 6.27, h: 10.34, px: 1400, lift: 1.2 };   // lift = distance off the wall (≈6 cm)
-const cardCanvas = document.createElement("canvas"); cardCanvas.width = CARD.px; cardCanvas.height = Math.round(CARD.px * CARD.h / CARD.w);
-const cardTex = new THREE.CanvasTexture(cardCanvas); cardTex.colorSpace = THREE.SRGBColorSpace; cardTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-function drawCard(photo) {
-  const g = cardCanvas.getContext("2d"), W = cardCanvas.width, H = cardCanvas.height, u = W / 1000, R = 96 * u;
-  g.clearRect(0, 0, W, H);
-  const x0 = 0, y0 = 0, iw = W, ih = H;
-  g.save(); g.beginPath(); g.roundRect(x0, y0, iw, ih, R); g.clip();
-  g.fillStyle = "#1f2124"; g.fillRect(x0, y0, iw, ih);
-  const place = () => { const s = Math.max(iw / photo.width, (ih * 0.86) / photo.height), pw = photo.width * s, ph = photo.height * s; return [x0 + (iw - pw) / 2, y0 - ih * 0.02, pw, ph]; };
-  const drawPhoto = (ctx, blur) => { if (!photo) return; const [px, py, pw, ph] = place();
-    ctx.filter = blur ? `blur(${blur}px)` : "none"; ctx.drawImage(photo, px, py, pw, ph);
-    // below the photo, extend its bottom row so the card is filled (the blur hides the seam)
-    ctx.filter = `blur(${Math.max(blur, 24 * u)}px)`; ctx.drawImage(photo, 0, photo.height - 4, photo.width, 4, px, py + ph - 2, pw, ih); ctx.filter = "none"; };
-  drawPhoto(g, 0);
-  // progressive blur: a blurred copy faded in from 50% down
-  const bc = document.createElement("canvas"); bc.width = W; bc.height = H; const bg = bc.getContext("2d");
-  drawPhoto(bg, 26 * u);
-  bg.globalCompositeOperation = "destination-in"; const m = bg.createLinearGradient(0, H * 0.5, 0, H * 0.72); m.addColorStop(0, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,1)"); bg.fillStyle = m; bg.fillRect(0, 0, W, H);
-  g.drawImage(bc, 0, 0);
-  const shade = g.createLinearGradient(0, H * 0.5, 0, H); shade.addColorStop(0, "rgba(20,20,22,0)"); shade.addColorStop(0.45, "rgba(30,31,34,.42)"); shade.addColorStop(1, "rgba(38,39,42,.72)");
-  g.fillStyle = shade; g.fillRect(x0, y0, iw, ih);
-  // glass rim: a bright hairline catching the light at the top, fading down the sides
-  const rim = g.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, "rgba(255,255,255,.75)"); rim.addColorStop(0.35, "rgba(255,255,255,.22)"); rim.addColorStop(1, "rgba(255,255,255,.32)");
-  g.strokeStyle = rim; g.lineWidth = 5 * u; g.beginPath(); g.roundRect(x0 + 2.5 * u, y0 + 2.5 * u, iw - 5 * u, ih - 5 * u, R - 2 * u); g.stroke();
-  // text
-  const L = x0 + 64 * u, F = '-apple-system, "SF Pro Display", "Inter", system-ui, sans-serif';
-  g.fillStyle = "#fff"; g.textBaseline = "alphabetic"; g.font = `600 ${78 * u}px ${F}`; if ("letterSpacing" in g) g.letterSpacing = `${-1 * u}px`;
-  const nameY = H * 0.705; g.fillText(S.name, L, nameY); const nw = g.measureText(S.name).width;
-  // verified seal (white scalloped badge, dark check)
-  { const cx = L + nw + 50 * u, cy = nameY - 27 * u, r = 30 * u; g.fillStyle = "#fff"; g.beginPath();
-    for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2, rr = r * (k % 2 ? 0.86 : 1); g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill();
-    g.strokeStyle = "#1d1d1f"; g.lineWidth = 6 * u; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(cx - 11 * u, cy + 1 * u); g.lineTo(cx - 3 * u, cy + 9 * u); g.lineTo(cx + 12 * u, cy - 8 * u); g.stroke(); }
-  if ("letterSpacing" in g) g.letterSpacing = "0px";
-  g.fillStyle = "rgba(255,255,255,.92)"; g.font = `400 ${44 * u}px ${F}`;
-  ["Product, UI/UX &", "Agentic AI designer."].forEach((t, i) => g.fillText(t, L, nameY + (78 + i * 58) * u));
-  // stats: disciplines + case studies, with outline icons
-  const sy = H * 0.915; g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3.5 * u; g.lineCap = "round";
-  g.beginPath(); g.arc(L + 14 * u, sy - 26 * u, 9 * u, 0, 7); g.stroke(); g.beginPath(); g.arc(L + 14 * u, sy + 6 * u, 17 * u, Math.PI * 1.05, Math.PI * 1.95); g.stroke();   // person
-  g.fillStyle = "#fff"; g.font = `600 ${44 * u}px ${F}`; g.fillText(String(S.roles.length), L + 46 * u, sy);
-  const s2 = L + 44 * u + g.measureText(String(S.roles.length)).width + 50 * u;
-  g.strokeRect(s2 + 6 * u, sy - 34 * u, 22 * u, 22 * u); g.beginPath(); g.moveTo(s2, sy - 20 * u); g.lineTo(s2, sy - 4 * u); g.lineTo(s2 + 16 * u, sy - 4 * u); g.stroke();   // stacked squares
-  g.fillText(String(S.projects.length), s2 + 42 * u, sy);
-  // white pill button
-  const bw = 300 * u, bh = 116 * u, bx = x0 + iw - 48 * u - bw, by = sy - 70 * u;
-  g.save(); g.shadowColor = "rgba(0,0,0,.28)"; g.shadowBlur = 24 * u; g.shadowOffsetY = 6 * u;
-  const pill = g.createLinearGradient(0, by, 0, by + bh); pill.addColorStop(0, "#ffffff"); pill.addColorStop(1, "#ececec"); g.fillStyle = pill; g.beginPath(); g.roundRect(bx, by, bw, bh, bh / 2); g.fill(); g.restore();
-  g.fillStyle = "#1d1d1f"; g.font = `500 ${44 * u}px ${F}`; g.textAlign = "center"; g.fillText("Say hi", bx + bw / 2 - 22 * u, by + bh / 2 + 13 * u);
-  g.strokeStyle = "#1d1d1f"; g.lineWidth = 3.5 * u; const px = bx + bw / 2 + 62 * u, py = by + bh / 2; g.beginPath(); g.moveTo(px - 13 * u, py); g.lineTo(px + 13 * u, py); g.moveTo(px, py - 13 * u); g.lineTo(px, py + 13 * u); g.stroke();
-  g.textAlign = "left";
-  g.restore();
-  cardTex.needsUpdate = true;
-}
-drawCard(null);
-new THREE.ImageLoader().load(asset("assets/card-photo.webp"), (img) => drawCard(sharpen(img)));   // v155: Sijo at the NID amphitheatre (IMG_7101)
-const profileCard = new THREE.Group(), cardFloat = new THREE.Group();
-{ // the card glows a little like a screen, so it stays crisp and readable at night instead of looking like printed paper
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, CARD.h), new THREE.MeshPhysicalMaterial({ map: cardTex, emissiveMap: cardTex, emissive: 0xffffff, emissiveIntensity: 0.42,
-    transparent: true, roughness: 0.45, clearcoat: 0.45, clearcoatRoughness: 0.25 }));
-  face.receiveShadow = false; cardFloat.add(face);
-  // soft drop shadow on the wall, offset down and right of the card (the lamp is up and to the left)
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w + 1.2, CARD.h + 1.2), new THREE.MeshBasicMaterial({ map: cardShadowTex(), color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
-  // v105: a faint halo right behind the card, it no longer slides about below it
-  sh.position.set(0.12, -0.18, -CARD.lift + 0.01); cardFloat.add(sh); profileCard.userData.shadow = sh; }
-cardFloat.position.z = CARD.lift;
-profileCard.add(cardFloat);
-profileCard.position.set(7.4, 11.05, WALL_Z + 0.02);
-scene.add(profileCard);
-interactive(profileCard, "About me", () => boot("about"));
-function stepCard(t) {   // a slow drift, as if it hangs in the air (the shadow stays on the wall and softens as the card moves out)
-  if (reduced) return;
-  const bob = Math.sin(t * 0.8) * 0.07, out = Math.sin(t * 0.55 + 1) * 0.12;
-  cardFloat.position.y = bob; cardFloat.position.z = CARD.lift + out;
-  cardFloat.rotation.y = Math.sin(t * 0.45) * 0.025; cardFloat.rotation.x = Math.sin(t * 0.6 + 2) * 0.012;
-  profileCard.userData.shadow.position.z = -CARD.lift - out + 0.01;   // stays flat on the wall; moves with the card, so no sliding patch
-}
-function cardShadowTex() { return canvasTex(256, 384, (g, w, h) => { g.filter = "blur(18px)"; g.fillStyle = "#000"; g.beginPath(); g.roundRect(44, 44, w - 88, h - 88, 26); g.fill(); }).tex; }
 
 window.OS.setDark(true);   // v208: the desktop uses the dark Liquid Glass look (Sijo's choice)
 
@@ -1836,9 +1755,8 @@ function loop(now) {
   if (fading.length) stepFades(now);
   stepDay(now);
   stepAstro(1 / 60);
-  stepCard(t);
   stepCat(now, dt);
-  stepSijo(now, dt, t);
+  stepSijo(now, dt, t); stepProps(t, dt);
   dustPts.material.uniforms.uT.value = t; dustPts.material.uniforms.uPx.value = renderer.domElement.height * 0.9;
   if (tween) tween(now);
   controls.dampingFactor = 1 - Math.pow(1 - 0.08, f);   // v144: the same glide at 30, 60 or 144 fps (fixed 0.08 felt sluggish at low frame rates)
@@ -1910,7 +1828,7 @@ controls.addEventListener("end", () => { dragging = false; shadowDirty = true; }
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
   fitCamera();
-  setZoomLimits(); placeLeaf();
+  setZoomLimits();
   if (!booting && !tween) { const v = roomView ? ROOM : HOME; camera.position.copy(v.pos); controls.target.copy(v.target); camera.zoom = 1; camera.updateProjectionMatrix(); }
   if (started) renderer.render(scene, camera);   // setSize clears the canvas; repaint even if the loop is paused behind the desktop
 });
@@ -2098,26 +2016,80 @@ deskBuilt = true;
 setProgress(50 + modelFrac * 45, "loading models…");
 // Each model retries once (flaky networks), then is simply left out — never a broken stand-in.
 const attempt = (load) => load().catch((err) => { console.warn("Model failed, retrying:", err); return load(); });
-let sijo = null, guideOff = false; const guide = $("#guide");
-async function loadSijo() {   // Sijo's mascot, a small vinyl figure at the front right corner of the desk
-  const o = Look.mascot(await loadGLB(MODEL.sijo)), S = 0.72; o.scale.setScalar(S); o.userData.y0 = 3.185 * S; const x = camera.aspect < 0.9 ? 1.5 : 8.1, z = x < 5 ? 5.9 : 4.7; o.position.set(x, o.userData.y0, z); o.rotation.y = x > 5 ? -0.38 : -0.2;   // on a tall phone screen the corner is out of view, so he stands on the mat
-  contact(x, DESK_Y + 0.07, z + 0.1, 2.2, 2, 0.55); sijo = o; reveal(o);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.3, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); box.position.y = -0.55; o.add(box);
-  interactive(o, "Me, in vinyl. Shall I show you my work?", () => { o.userData.hop(); Sound.click(); guideDone(); setTimeout(() => boot("work"), 380); });
+let sijo = null, sijoBox = null, sijoShadow = null, held = null; const guide = $("#guide");
+const TALL = camera.aspect < 0.9, SIJO_S = TALL ? 0.92 : 1.12;
+// what he walks on: the desk, the mat, and whatever lies flat in his way
+const FLAT = [[-5.75, 2.75, -2.85, 6.25, 0.24], [2.7, 2.95, 6.9, 6.5, 0.24]];   // the phone, the folders
+const deskLevel = (x, z) => { for (const [a, b, c, d, h] of FLAT) if (x > a && x < c && z > b && z < d) return h; return x < 2.9 && z > 2.4 ? 0.09 : 0.02; };
+const STOPS = [   // where he goes on his round, and what he says there
+  { x: 7.7, z: 4.9, face: () => camera, say: "Hi, I'm Sijo. Shall I show you around?", go: () => boot("work"), wave: true },
+  { x: 3.5, z: 4.7, face: () => screen, say: "My projects are in here.", go: () => boot("work") },
+  { x: 4.6, z: 4.6, face: () => cat, say: "This is Shea. You can pet her.", go: () => petCat() },
+  { x: -6.35, z: 4.9, face: () => books, say: "My AI experiments are in this notebook.", go: () => boot("ai") }
+].map((q) => (TALL ? { ...q, x: Math.min(1.4, q.x), z: 5.3 } : q));
+let stop = 0, nextMove = 0, sayUntil = 0, sayGo = null, tour = 0, facing = null, arrived = true;
+const angleTo = (o) => { o.getWorldPosition(_lk2); return Math.atan2(_lk2.x - sijo.userData.x, _lk2.z - sijo.userData.z); };
+function say(text, go, ms = 5200) { guide.textContent = text; sayGo = go; sayUntil = performance.now() + ms; }
+function guideDone() { sayUntil = 0; guide.hidden = true; }
+function sendTo(i, now) { stop = i; const q = STOPS[i], u = sijo.userData; facing = q.face() || camera; facing.getWorldPosition(_lk2); u.goTo(q.x, q.z, Math.atan2(_lk2.x - q.x, _lk2.z - q.z)); arrived = false; nextMove = Infinity; }
+async function loadSijo() {   // Sijo's mascot: he walks about the desk, shows what is on it, and can be picked up
+  const o = Look.mascot(await loadGLB(MODEL.sijo)), u = o.userData, g = new THREE.Group(), q = STOPS[0]; o.scale.setScalar(SIJO_S); u.S = SIJO_S; u.x = q.x; u.z = q.z; u.ground = deskLevel; g.add(o); g.userData.noBake = true;
+  o.rotation.y = Math.atan2(HOME.pos.x - q.x, HOME.pos.z - q.z) * 0.8; u.update(0.016, 0, HOME.pos); sijoShadow = contact(q.x, 0.1, q.z, 3.4, 2.8, 0.6); sijoShadow.renderOrder = 2; sijo = o; reveal(g);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(3.0, 5.2, 2.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); box.position.y = -0.6; o.add(box); sijoBox = box;
+  interactive(g, "That's me. Drag me around, or tap me", () => { u.hop(); u.wave(); Sound.click(); say("Hi, I'm Sijo. Want to see my work?", () => boot("work"), 7000); nextMove = performance.now() + 9000; });
 }
-function guideDone() { guideOff = true; guide.hidden = true; }
-guide.addEventListener("click", () => { guideDone(); if (sijo) sijo.userData.hop(); setTimeout(() => boot("work"), 380); });
+guide.addEventListener("click", () => { const go = sayGo; guideDone(); if (sijo) sijo.userData.hop(); if (go) setTimeout(go, 320); });
+// pick him up: he hangs from your finger and drops where you let go
+const _pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), -4.9), _hit = new THREE.Vector3();
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (!sijo || booting || tween || STILL || e.button > 0 || pick(e)?.children[0] !== sijo) return;
+  e.stopImmediatePropagation(); held = { id: e.pointerId, x: e.clientX, y: e.clientY, up: false };
+}, { capture: true });
+addEventListener("pointermove", (e) => {
+  if (!held || e.pointerId !== held.id) return; const u = sijo.userData;
+  if (!held.up) { if (Math.hypot(e.clientX - held.x, e.clientY - held.y) < 7) return; held.up = true; u.wake(); u.pick(); guideDone(); hideTooltip(); Sound.hover(); renderer.domElement.style.cursor = "grabbing"; }
+  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
+  _pl.normal.set(0, 1, 0); _pl.constant = -(3 * SIJO_S + 2); if (ray.ray.intersectPlane(_pl, _hit)) { u.x = THREE.MathUtils.clamp(_hit.x, -6.6, 8.3); u.z = THREE.MathUtils.clamp(_hit.z, 4.1, 5.5); }
+}, { passive: true });
+const letGo = (e) => {
+  if (!held || e.pointerId !== held.id) return; const was = held; held = null; renderer.domElement.style.cursor = "";
+  if (!was.up) { if (e.type === "pointerup") sijo.parent.userData.hover.onClick(); return; }
+  sijo.userData.drop(); setTimeout(() => Sound.land(), 330); nextMove = performance.now() + 6000; facing = camera;
+};
+addEventListener("pointerup", letGo); addEventListener("pointercancel", letGo);
 const _gaze = new THREE.Vector3(), _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 }; let arrivedAt = 0;
 if (!TOUCH) addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = 1 - e.clientY / innerHeight * 2; mouse.at = performance.now(); }, { passive: true });
 function stepSijo(now, dt, t) {
-  if (!sijo) return; const u = sijo.userData, since = arrivedAt ? (now - arrivedAt) / 1000 : 0;
-  if (u.asleep() && since > 1.7) u.wake();
-  if (since > 4.6 && since < 6.2) screen.getWorldPosition(_gaze);                                       // a glance at the laptop: that is where the work is
-  else if (now - mouse.at < 6000 && since > 6.2) { _gaze.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize(); sijo.getWorldPosition(_lk2); _gaze.multiplyScalar(camera.position.distanceTo(_lk2) * 0.6).add(camera.position); }
+  if (!sijo) return; const u = sijo.userData, since = arrivedAt ? (now - arrivedAt) / 1000 : 0, still = reduced || STILL, busy = booting || tween || debugCam;
+  if (u.asleep() && since > 1.5) { u.wake(); nextMove = now + 7500; setTimeout(() => { u.wave(); if (sayUntil < performance.now()) say(STOPS[0].say, STOPS[0].go); }, 1100); facing = camera; }
+  if (!arrived && !u.walking() && !u.held) {   // he has got there
+    arrived = true; const q = STOPS[stop]; if (tour <= STOPS.length) { say(q.say, q.go); if (q.wave) u.wave(); } nextMove = now + (tour <= STOPS.length ? 7000 : 12000 + Math.random() * 9000);
+  }
+  if (!still && !busy && !u.asleep() && !held && now > nextMove) { tour++; sendTo((stop + 1) % STOPS.length, now); }
+  // his eyes: on the thing he is showing, then on you; on the pointer when it moves; on what you point at
+  const look = nextMove - now;
+  if (u.walking()) { _gaze.set(Math.sin(sijo.rotation.y), 0, Math.cos(sijo.rotation.y)).multiplyScalar(8).add(sijo.position); _gaze.y += 0.8; }
+  else if (hovered && hovered !== sijo.parent && hovered.getWorldPosition) { hovered.getWorldPosition(_gaze); if (_gaze.lengthSq() < 0.01) _gaze.copy(camera.position); }
+  else if (now - mouse.at < 2500 && since > 4) { _gaze.set(mouse.x, mouse.y, 0.5).unproject(camera).sub(camera.position).normalize(); _gaze.multiplyScalar(camera.position.distanceTo(sijo.position) * 0.6).add(camera.position); }
+  else if (facing && facing !== camera && look > 4600 && look < 7000) facing.getWorldPosition(_gaze);
   else _gaze.copy(camera.position);
-  u.update(reduced ? 1 : dt / 1000, reduced ? 0 : t, sijo.worldToLocal(_gaze));
-  const show = !guideOff && camera.aspect > 1 && since > 3.2 && since < 16 && !booting && !tween && !roomView && !dragging && !debugCam; if (guide.hidden === show) guide.hidden = !show;
-  if (show) { _lk2.set(0, 2.15, 0); sijo.localToWorld(_lk2).project(camera); const x = Math.min(innerWidth - guide.offsetWidth / 2 - 10, (_lk2.x + 1) / 2 * innerWidth); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 10}px) translate(-50%, -100%)`; }
+  u.update(still ? 1 : Math.min(0.05, dt / 1000), still ? 0 : t, _gaze);
+  const lift = Math.max(0, u.lift); sijoShadow.position.set(u.x, u.gy + 0.025, u.z + 0.1); sijoShadow.material.opacity = 0.62 / (1 + lift * 1.1); sijoShadow.scale.setScalar(SIJO_S * (0.9 + lift * 0.18));
+  const show = now < sayUntil && (camera.aspect > 1 || !coachOn) && !busy && !roomView && !dragging && !held; if (guide.hidden === show) guide.hidden = !show;
+  if (show) { _lk2.set(0, 2.2, 0); sijo.localToWorld(_lk2).project(camera); const w = guide.offsetWidth / 2 + 10, x = Math.max(w, Math.min(innerWidth - w, (_lk2.x + 1) / 2 * innerWidth)); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 8}px) translate(-50%, -100%)`; }
+}
+async function loadProps() {
+  room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.shelf, room3d.tea, room3d.plant); room3d.plant.userData.sway = 1;
+  interactive(room3d.tea, "Chai, still hot", () => { Sound.click(); teaPuff = 1; }); interactive(room3d.plant, "The tall plant", () => { Sound.click(); plantKick = 1; });
+  tea.visible = true; Look.cagePattern(renderer, cage, bulb.position.y);
+  if (!SOFTWARE_GL && !TOUCH) near = Look.nearFocus(renderer, scene, room3d.plant);
+}
+let teaPuff = 0, plantKick = 0;
+function stepProps(t, dt) {
+  if (!room3d) return; teaPuff = Math.max(0, teaPuff - dt / 2600); plantKick = Math.max(0, plantKick - dt / 1800);
+  tea.material.uniforms.uT.value = reduced ? 0 : t; tea.material.uniforms.uA.value = 0.32 + teaPuff * 0.5; tea.rotation.y = Math.atan2(camera.position.x - tea.position.x, camera.position.z - tea.position.z);
+  if (reduced) return; lamp.rotation.y = Math.sin(t * 0.21) * 0.35; Look.light.uSpin.value = lamp.rotation.y;
+  const p = room3d.plant, a = Math.sin(t * 0.6) * 0.006 + Math.sin(t * 9) * 0.03 * plantKick * plantKick; p.rotation.z = a; p.position.x = -(14.8 + 9) * 0 - Math.sin(a) * 9.9; p.rotation.x = Math.sin(t * 0.47 + 1) * 0.004;
 }
 const loadLight = () => Look.loadLight(asset).then(() => { Look.light.uOn.value = 1; Look.light.uGain.value.set(1.45, 0.36); oldShade.forEach((o) => (o.visible = false)); sunPatch.visible = false; shadowDirty = true; });
 // the football keeps a soft shadow under it as it rolls and jumps
@@ -2128,14 +2100,19 @@ function draw(f) {
   if (ball) { const h = Math.max(0, ball.position.y - ballY0); ballShadow.position.x = ball.position.x; ballShadow.position.z = ball.position.z; ballShadow.material.opacity = 0.5 / (1 + h * 0.5); }
   const free = !TOUCH && !reduced && !STILL && !debugCam && entered && !booting && !dragging;
   mouse.ex += ((free ? mouse.x : 0) - mouse.ex) * Math.min(1, 0.035 * f); mouse.ey += ((free ? mouse.y : 0) - mouse.ey) * Math.min(1, 0.035 * f);
-  const d = camera.position.distanceTo(HOME.pos), op = nearLeaf.userData.ready && nearLeaf.userData.fits && entered && !debugCam ? Math.max(0, 1 - d / 7) : 0; nearMat.opacity += (op * 0.96 - nearMat.opacity) * Math.min(1, 0.08 * f); nearLeaf.visible = nearMat.opacity > 0.01;
-  if (Math.abs(mouse.ex) + Math.abs(mouse.ey) < 1e-3) { renderer.render(scene, camera); return; }
   _pp.copy(camera.position); _pq.copy(camera.quaternion);
-  const k = camera.position.distanceTo(controls.target); _par.set(mouse.ex * 0.045 * k, mouse.ey * 0.022 * k, 0).applyQuaternion(camera.quaternion); camera.position.add(_par); camera.lookAt(controls.target);
-  renderer.render(scene, camera);
+  const lean = Math.abs(mouse.ex) + Math.abs(mouse.ey) > 1e-3;
+  if (lean) { const k = camera.position.distanceTo(controls.target); _par.set(mouse.ex * 0.045 * k, mouse.ey * 0.022 * k, 0).applyQuaternion(camera.quaternion); camera.position.add(_par); camera.lookAt(controls.target); }
+  // the tall plant: out of focus while it is close, sharp once you step back, gone if you walk right through it
+  if (room3d) {
+    const d = camera.position.distanceTo(PLANT_AT), flat = Math.hypot(camera.position.x - PLANT_AT.x, camera.position.z - PLANT_AT.z), soft = near ? THREE.MathUtils.clamp((24 - d) / 14, 0, 1) : 0, seen = THREE.MathUtils.smoothstep(flat, 4.2, 6.4);
+    if (near) near.split(soft > 0.02); room3d.plant.visible = seen > 0.01;
+    renderer.render(scene, camera); if (near && soft > 0.02 && seen > 0.01) near.draw(camera, soft * 0.017, seen);
+  } else renderer.render(scene, camera);
+  if (!lean) return;
   camera.position.copy(_pp); camera.quaternion.copy(_pq); camera.updateMatrixWorld();
 }
-const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(loadSijo), attempt(loadLight)])
+const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(loadSijo), attempt(loadLight), attempt(loadProps)])
   .then((r) => r.forEach((x) => x.status === "rejected" && console.warn("Model could not be loaded:", x.reason)));
 // Don't hold the page hostage on a slow connection: after a few seconds the desk opens anyway
 // and any model still downloading appears as soon as it arrives.
@@ -2143,9 +2120,9 @@ const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(
 await Promise.race([models, new Promise((r) => setTimeout(r, Math.max(0, 5000 - (performance.now() - T0))))]);
 
 /* ───────────────────────── Start ───────────────────────── */
-drawScreen(0); placeLeaf();
+drawScreen(0);
 function photograph() {   // reflections of this room instead of a studio
-  try { roomEnv = Look.photographRoom(renderer, scene, { hide: [nearLeaf, dustPts, shaft, halo, glowSprite, windowHit], setMix: (k) => applyDay(k), boost: (on, k) => { bulb.material.color.setHex(0xffd39a).multiplyScalar(on ? 14 : 1); winViewMat.uniforms.uBoost.value = on ? (k ? 1.5 : 3.2) : 1; } }); } catch (e) { console.warn("Room reflections skipped:", e); }
+  try { roomEnv = Look.photographRoom(renderer, scene, { hide: [dustPts, shaft, halo, glowSprite, windowHit], setMix: (k) => applyDay(k), boost: (on, k) => { bulb.material.color.setHex(0xffd39a).multiplyScalar(on ? 14 : 1); winViewMat.uniforms.uBoost.value = on ? (k ? 1.5 : 3.2) : 1; } }); } catch (e) { console.warn("Room reflections skipped:", e); }
   applyDay(dayMix); shadowDirty = true;
 }
 if (!SOFTWARE_GL) photograph();
@@ -2245,7 +2222,7 @@ let entered = false;
 // v166: once a texture is on the GPU its page copy (a decoded image or a full-size canvas) is no longer needed. Static ones
 // are released a few seconds after the desk appears: about 130 MB less memory. Live textures that are redrawn stay.
 function releaseTextureCopies() {
-  const live = new Set([screenCanvas.tex, phoneScreenTex.tex, cardTex, screenBtnTex.tex]);
+  const live = new Set([screenCanvas.tex, phoneScreenTex.tex, screenBtnTex.tex]);
   let freed = 0;
   scene.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k];
     if (!t || !t.isTexture || live.has(t) || t.userData.released) continue;

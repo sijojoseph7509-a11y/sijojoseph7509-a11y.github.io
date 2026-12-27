@@ -1,7 +1,7 @@
 # mixes the baked light layers into the day and night pictures. python3 atlas.py <layers.npz> <assets/room>
 import numpy as np, sys, os; from PIL import Image
 d = np.load(sys.argv[1]); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
-MIX = {'night': {'lamp': 1.0, 'screen': .35, 'sky': np.array([.0035, .0055, .0125]), 'sun': np.array([.004, .006, .013])}, 'day': {'lamp': .10, 'screen': .05, 'sky': 1.0, 'sun': 1.15}}
+MIX = {'night': {'lamp': 1.0, 'screen': .35, 'sky': np.array([.007, .0125, .032]), 'sun': np.array([.010, .017, .042])}, 'day': {'lamp': .10, 'screen': .05, 'sky': 1.0, 'sun': 1.15}}
 def blur(a, s):
     r = int(3 * s + 1); k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * s * s)); k /= k.sum()
     for ax in (0, 1): p = np.pad(a, [(r, r) if i == ax else (0, 0) for i in range(3)], mode='edge'); a = sum(w * np.take(p, range(i, i + a.shape[ax]), axis=ax) for i, w in enumerate(k))
