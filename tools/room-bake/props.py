@@ -166,6 +166,69 @@ for i in range(26):
     leaf('lily__leaf', tuple(p1), tuple(d + Vector((0, -.12, 0))), 2.0 + R.random() * .7, .44 + R.random() * .12, .42 + R.random() * .25, R.uniform(-.3, .3), .20, 20, 6, .025)
 for a, H in ((.9, 5.4), (2.7, 4.9), (4.6, 5.8)):
     p1 = Vector((.7 * math.cos(a), H, .7 * math.sin(a))); tube('lily__stem', [(.15 * math.cos(a), 1.75, .15 * math.sin(a)), (.45 * math.cos(a), H * .6, .45 * math.sin(a)), tuple(p1)], .04, .03, 7); leaf('lily__flower', tuple(p1), (math.cos(a) * .35, 1, math.sin(a) * .35), 1.25, .42, -.05, 0, .55, 16, 8, .0); tube('lily__spike', [tuple(p1 + Vector((math.cos(a) * .10, .12, math.sin(a) * .10))), tuple(p1 + Vector((math.cos(a) * .16, .75, math.sin(a) * .16)))], .07, .05, 10)
+# ── the desk chair: a black high-back office chair with headrest and T arms, modelled from Sijo's picture (no logo). Origin on the floor, faces +z ──
+def pad(key, place, T1, T2, n=96, k=16, p=5.0):   # an upholstered cushion: place(u, v, off) puts a point of the unit square in space, off = along its front
+    vs, fs = [], []
+    for side in (1, -1):
+        for i in range(k + 1):
+            q = math.sin(i / k * math.pi / 2)
+            for j in range(n):
+                a = j / n * 2 * math.pi; c, s = math.cos(a), math.sin(a); r = (abs(c) ** p + abs(s) ** p) ** (-1 / p); h = (1 - q ** 5) ** .5 if q < 1 else 0
+                vs.append(tuple(place(c * r * q, s * r * q, h * (T1 if side > 0 else -T2))))
+    for m in range(2):
+        o = m * (k + 1) * n
+        for i in range(k):
+            for j in range(n): a, b = o + i * n + j, o + i * n + (j + 1) % n; fs.append((a, b, b + n, a + n) if m == 0 else (a, a + n, b + n, b))
+    vs = [vs[0] if i < n else vs[(k + 1) * n] if (k + 1) * n <= i < (k + 2) * n else v for i, v in enumerate(vs)]; ix = {}; keepv = []   # one point at the centre, not a ring of them
+    for i, v in enumerate(vs):
+        if v not in ix: ix[v] = len(keepv); keepv.append(v)
+    fs = [t for t in (tuple(dict.fromkeys(ix[vs[i]] for i in q)) for q in fs) if len(t) > 2]; vs = keepv
+    return put(key, vs, fs)
+def crease(u, v, k):   # upholstery is never perfectly smooth: soft pulls toward the corners, a little slack
+    return .035 * math.sin(u * 9 * k + 2.1 * math.sin(v * 5 + k)) * math.exp(-((abs(v) - .75) / .28) ** 2) + .028 * math.sin(v * 13 + 2.5 * math.sin(u * 4 * k)) * math.exp(-((abs(u) - .82) / .2) ** 2) + .012 * math.sin(u * 23 + v * 17 * k)
+groove = lambda x, w=.022: math.exp(-(x / w) ** 2)   # where a seam pulls the foam in
+def seat(u, v, o):
+    if o > .2: o += crease(u, v, 1) - .13 * groove(abs(u) - .66) - .10 * groove(v + .52) * (abs(u) < .66) - .16 * math.exp(-(u / .38) ** 2 - ((v + .15) / .5) ** 2)
+    return (u * (4.75 + .22 * v - .28 * v * v), 8.72 + o * (1 + .14 * u * u) - 1.15 * max(0, v - .45) ** 2 + .30 * u * u, .30 + v * 4.75)
+def back(u, v, o):
+    if o > .2: o += crease(u, v, 1.3) - .12 * groove(abs(u) - .62) - .11 * groove(v - .56, .016) - .11 * groove(v + .38, .016)
+    w = 4.02 + .52 * v + .20 * v * v; return (u * w, 16.6 + v * 6.1 + .16 * (1 - u * u) * max(0, v) ** 4, -4.55 - .52 * (v + 1) + .62 * math.cos((v + .42) * 2.3) + .85 * u * u + o)
+def head(u, v, o):
+    if o > .2: o += crease(u, v, .8) * .7 - .09 * groove(abs(u) - .70, .03)
+    return (u * (2.85 + .12 * v), 26.0 + v * 1.55 - .18 * u * u, -5.35 + 1.15 * u * u - .30 * v * v + .12 * v + o)
+shell = lambda f, g, d: (lambda u, v, o: f(u * g, v * g, min(o, .19) - d))
+pad('chair__fabric', seat, 1.05, .25, 168, 44, 5.5); pad('chair__plastic', shell(seat, 1.03, .40), .19, .42, 96, 10, 5.5); pad('chair__fabric', back, .74, .15, 168, 52, 7.5); pad('chair__plastic', shell(back, 1.022, .30), .19, .28, 120, 12, 7.5); pad('chair__fabric', head, .66, .12, 128, 26, 4.6); pad('chair__plastic', shell(head, .975, .26), .15, .25, 80, 12, 4.6)
+def ring(f, g, o, p, n=145):
+    R = []
+    for j in range(n): a = j / (n - 1) * 2 * math.pi; r = g * (abs(math.cos(a)) ** p + abs(math.sin(a)) ** p) ** (-1 / p); R.append(f(math.cos(a) * r, math.sin(a) * r, o))
+    return R
+for f, p in ((seat, 5.5), (back, 7.5), (head, 4.6)): tube('chair__piping', ring(f, 1.004, .02, p), .062, .062, 8)
+def stitch(f, T, path, p, n=60):   # a row of small thread stitches lying in a seam
+    P = []
+    for i in range(n + 1): u, v = path(i / n); e = (abs(u) ** p + abs(v) ** p) ** (1 / p); q = math.asin(min(1, e)) / (math.pi / 2); P.append(Vector(f(u, v, T * math.sqrt(max(0, 1 - min(1, e) ** 5)) + .012)))
+    for i in range(0, n - 1, 2): d = P[i + 1] - P[i]; m = (P[i] + P[i + 1]) / 2; tube('chair__thread', [tuple(P[i]), tuple(m + Vector((0, .006, .012))), tuple(P[i + 1])], .018, .018, 5)
+for s in (-1, 1): 
+    for k in (.024, -.024): stitch(back, .74, lambda t, s=s, k=k: (s * (.62 + k), -.94 + 1.88 * t), 7.5, 150); stitch(seat, 1.05, lambda t, s=s, k=k: (s * (.66 + k), -.93 + 1.86 * t), 5.5, 120)
+for k in (.026, -.026): stitch(back, .74, lambda t, k=k: (-.6 + 1.2 * t, .56 + k), 7.5, 80); stitch(back, .74, lambda t, k=k: (-.6 + 1.2 * t, -.38 + k), 7.5, 70); stitch(seat, 1.05, lambda t, k=k: (-.63 + 1.26 * t, -.52 + k), 5.5, 80)
+for sx in (-.42, .42): tube('chair__plastic', [(sx * 1.5, 21.4, -6.2), (sx * 1.3, 23.2, -6.45), (sx, 25.4, -5.95)], .24, .20, 16)
+box('chair__plastic', (0, 25.5, -5.85), (1.7, .9, .45), bev=.16); box('chair__plastic', (0, 21.3, -6.15), (2.2, 1.6, .4), bev=.16)
+tube('chair__plastic', [(0, 7.7, -1.5), (0, 7.6, -4.6), (0, 8.8, -5.5), (0, 12.5, -5.0), (0, 17.0, -4.95)], .56, .44, 24); box('chair__plastic', (0, 13.8, -4.75), (3.2, 4.6, .5), bev=.2)
+box('chair__plastic', (0, 7.75, 0), (4.4, .9, 5.4), bev=.25); box('chair__plastic', (0, 7.75, .4), (9.2, .35, 2.2), bev=.12)
+for s in (-1, 1):
+    tube('chair__plastic', [(s * 4.2, 7.75, .4), (s * 5.3, 7.75, .3), (s * 5.75, 8.2, .2), (s * 5.8, 9.4, .15)], .45, .5, 16); box('chair__plastic', (s * 5.8, 10.6, .15), (.62, 4.2, 1.75), (0, 0, 0), .22); box('chair__plastic2', (s * 5.8, 12.4, .15), (.46, 2.4, 1.35), bev=.16); box('chair__rubber', (s * 5.75, 13.75, .55), (1.85, .62, 5.3), bev=.28); box('chair__plastic2', (s * 6.14, 11.9, .15), (.12, .42, .7), bev=.05)
+tube('chair__plastic2', [(1.6, 7.6, 1.2), (4.6, 7.5, 1.5), (6.0, 7.35, 1.5)], .13, .13, 10); box('chair__plastic2', (6.3, 7.32, 1.5), (1.3, .16, .6), bev=.07); tube('chair__plastic2', [(-1.6, 7.6, .6), (-5.6, 7.45, .8)], .13, .13, 10); lathe('chair__rubber', [(.01, -.3), (.30, -.3), (.34, 0), (.30, .3), (.01, .3)], (-5.7, 7.45, .8), 24)
+lathe('chairbase__chrome', [(.42, 3.0), (.42, 7.5), (.01, 7.5)], O, 40); lathe('chairbase__plastic', [(.62, 1.9), (.66, 4.9), (.60, 5.0), (.4, 5.02)], O, 40); lathe('chairbase__plastic', [(.01, 1.25), (1.0, 1.25), (1.12, 1.5), (1.05, 2.3), (.8, 2.5), (.5, 2.52)], O, 48)
+for i in range(5):
+    a = i / 5 * 2 * math.pi + .3; c, s = math.cos(a), math.sin(a); vs, fs = [], []; n = 14
+    for m in range(13):
+        t = m / 12; r = .7 + 5.6 * t; y = 2.0 - .42 * t * t; w = .62 - .26 * t; h = .42 - .18 * t
+        for j in range(n): b = j / n * 2 * math.pi; X = w * math.copysign(abs(math.cos(b)) ** .6, math.cos(b)); Y = h * math.copysign(abs(math.sin(b)) ** .7, math.sin(b)); vs.append((c * r - s * X, y + Y, s * r + c * X))
+    for m in range(12):
+        for j in range(n): p, q = m * n + j, m * n + (j + 1) % n; fs.append((p, q, q + n, p + n))
+    fs.append(tuple(range(12 * n, 13 * n))); put('chairbase__plastic', vs, fs)
+    cx, cz = c * 6.25, s * 6.25; tube('chairbase__chrome', [(cx, 1.7, cz), (cx, 1.0, cz)], .12, .12, 10); g = a + .9 * math.sin(i * 2.3)
+    for w in (-1, 1): X, Z = cx + math.cos(g) * .32 * w, cz + math.sin(g) * .32 * w; whl = lathe('chairbase__rubber', [(.01, -.17), (.44, -.17), (.53, -.11), (.56, 0), (.53, .11), (.44, .17), (.01, .17)], O, 32, 35); whl.matrix_world = Matrix.Translation(B((X, .56, Z))) @ Matrix.Rotation(-g, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+    box('chairbase__plastic', (cx, .95, cz), (.95, .5, .62), (0, -g, 0), .16)
 keep = []
 for o in bpy.data.objects: o.hide_render = True
 for key, obs in G.items():

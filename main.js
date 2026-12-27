@@ -1958,7 +1958,7 @@ function stepSijo(now, dt, t) {
   if (!sijo) return; const u = sijo.userData, since = arrivedAt ? (now - arrivedAt) / 1000 : 0, still = reduced || STILL, busy = booting || tween || debugCam;
   if (u.asleep() && since > 1.5) { u.wake(); nextMove = now + 7500; setTimeout(() => { u.wave(); if (sayUntil < performance.now()) say(STOPS[0].say, STOPS[0].go); }, 1100); facing = camera; }
   if (!arrived && !u.walking() && !u.held) {   // he has got there
-    arrived = true; const q = STOPS[stop]; if (tour <= STOPS.length) { say(q.say, q.go); if (q.wave) u.wave(); } nextMove = now + (tour <= STOPS.length ? 7000 : 12000 + Math.random() * 9000);
+    arrived = true; const q = STOPS[stop]; if (tour <= STOPS.length) { say(q.say, q.go); if (q.wave) u.wave(); } if (!q.wave) setTimeout(() => { if (stop === STOPS.indexOf(q) && !u.walking() && !u.held) u.goTo(u.x, u.z, Math.atan2(camera.position.x - u.x, camera.position.z - u.z) * 0.8); }, 1500); nextMove = now + (tour <= STOPS.length ? 7000 : 12000 + Math.random() * 9000);
   }
   if (!still && !busy && !u.asleep() && !held && now > nextMove) { tour++; sendTo((stop + 1) % STOPS.length, now); }
   // his eyes: on the thing he is showing, then on you; on the pointer when it moves; on what you point at
@@ -1970,20 +1970,22 @@ function stepSijo(now, dt, t) {
   else _gaze.copy(camera.position);
   u.update(still ? 1 : Math.min(0.05, dt / 1000), still ? 0 : t, _gaze);
   const lift = Math.max(0, u.lift); sijoShadow.position.set(u.x, u.gy + 0.025, u.z + 0.1); sijoShadow.material.opacity = 0.62 / (1 + lift * 1.1); sijoShadow.scale.setScalar(SIJO_S * (0.9 + lift * 0.18));
-  const show = now < sayUntil && (camera.aspect > 1 || !coachOn) && !busy && !roomView && !dragging && !held; if (guide.hidden === show) guide.hidden = !show;
+  const show = now < sayUntil && (camera.aspect > 1 || !coachOn) && !busy && !roomView && !dragging && !held; if (guide.hidden === show) guide.hidden = !show; $("#coach").classList.toggle("quiet", show);
   if (show) { _lk2.set(0, 2.2, 0); sijo.localToWorld(_lk2).project(camera); const w = guide.offsetWidth / 2 + 10, x = Math.max(w, Math.min(innerWidth - w, (_lk2.x + 1) / 2 * innerWidth)); guide.style.transform = `translate(${x}px, ${(1 - _lk2.y) / 2 * innerHeight - 8}px) translate(-50%, -100%)`; }
 }
 async function loadProps() {
   room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.shelf, room3d.tea, room3d.plant);
   for (const [k, home] of Object.entries({ bottle, deskplant: plant, speaker, astro, astrohead: astroHead, piano: keyboard, ped: pedestal, lily })) home.add(room3d[k]); room3d.plant.userData.sway = 1;
   interactive(room3d.tea, "Chai, still hot", () => { Sound.click(); teaPuff = 1; }); interactive(room3d.plant, "The tall plant", () => { Sound.click(); plantKick = 1; });
+  chair.add(room3d.chairbase, room3d.chair); chair.position.set(17.4, FLOOR_Y, 15.2); chair.rotation.y = -0.7; chair.scale.setScalar(0.84); scene.add(chair); interactive(chair, "Take a seat", () => { Sound.click(); chairSpin += 7; });
   tea.visible = true; Look.cagePattern(renderer, cage, bulb.position.y);
   if (!SOFTWARE_GL && !TOUCH) near = Look.nearFocus(renderer, scene, room3d.plant);
 }
-let teaPuff = 0, plantKick = 0;
+const chair = new THREE.Group(); let teaPuff = 0, plantKick = 0, chairSpin = 0;
 function stepProps(t, dt) {
   if (!room3d) return; teaPuff = Math.max(0, teaPuff - dt / 2600); plantKick = Math.max(0, plantKick - dt / 1800);
   tea.material.uniforms.uT.value = reduced ? 0 : t; tea.material.uniforms.uA.value = 0.32 + teaPuff * 0.5; tea.rotation.y = Math.atan2(camera.position.x - tea.position.x, camera.position.z - tea.position.z);
+  if (Math.abs(chairSpin) > 0.01) { const q = Math.min(0.05, dt / 1000); room3d.chair.rotation.y += chairSpin * q; chairSpin *= Math.exp(-1.15 * q); }
   if (reduced) return; lamp.rotation.y = Math.sin(t * 0.21) * 0.35; Look.light.uSpin.value = lamp.rotation.y;
   const p = room3d.plant, a = Math.sin(t * 0.6) * 0.006 + Math.sin(t * 9) * 0.03 * plantKick * plantKick; p.rotation.z = a; p.position.x = -(14.8 + 9) * 0 - Math.sin(a) * 9.9; p.rotation.x = Math.sin(t * 0.47 + 1) * 0.004;
 }
@@ -2092,7 +2094,7 @@ setProgress(100, "ready");
 started = true;
 requestAnimationFrame(loop);
 // read-only status for automated checks (.claude/skills/site-qa) and debugging in the console: Desk.state()
-window.Desk = { get scene() { return scene; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, get sijo() { return sijo; }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
+window.Desk = { get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, get sijo() { return sijo; }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
   boxes: () => Object.fromEntries([["cat", cat], ["folders", projectFiles], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
   game: () => { if (!ball) return null; ball.getWorldPosition(_bw); _bs.copy(_bw).project(camera);
     const r = renderer.domElement.getBoundingClientRect(); _br.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BALL_R).add(_bw).project(camera);

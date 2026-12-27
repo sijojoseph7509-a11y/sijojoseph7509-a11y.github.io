@@ -145,6 +145,19 @@ export function mascot(gltf) {
 }
 
 /* ── the furniture made in Blender (tools/room-bake/props.py) ── */
+// surfaces up close: woven cloth (threads over and under, a slightly mixed yarn, dust-soft sheen) and moulded plastic (fine grain). Both fade out before they can shimmer
+const NOISE = "float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = vec4(0.0, 57.0, 113.0, 170.0) + dot(i, vec3(1.0, 57.0, 113.0)); vec4 a = fract(sin(h) * 43758.5453), b = fract(sin(h + 1.0) * 43758.5453); vec4 q = mix(a, b, f.x); vec2 r = mix(q.xz, q.yw, f.y); return mix(r.x, r.y, f.z); }";
+function skin(m, cloth) {
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vO, vON;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvO = (modelMatrix * vec4(position, 1.0)).xyz; vO = position * length(modelMatrix[0].xyz); vON = normal;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vO, vON; ${NOISE}
+      float relief(vec3 p) { ${cloth ? "vec3 w = abs(vON); vec2 q = (w.y > w.z && w.y > w.x ? p.xz : w.x > w.z ? p.zy : p.xy) * 21.0; vec2 c = floor(q), f = fract(q) - .5; float over = mod(c.x + c.y, 2.0); float a = over > .5 ? f.x : f.y, b = over > .5 ? f.y : f.x; return (1.0 - a * a * 3.6) * (1.0 - b * b * 1.6);" : "return n3(p * 26.0) * .7 + n3(p * 55.0) * .3;"} }`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      vec3 fw = fwidth(vO); float px = max(max(fw.x, fw.y), fw.z), near = smoothstep(${cloth ? ".034, .009" : ".03, .006"}, px), k = relief(vO);
+      { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec2 dh = vec2(dFdx(k), dFdy(k)) * ${cloth ? ".011" : ".005"} * near; normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }
+      ${cloth ? "diffuseColor.rgb *= mix(1.0, .72 + .38 * k, near) * (.82 + .36 * n3(vO * 7.0)) * (.92 + .16 * n3(vO * .9)); roughnessFactor = .94;" : "roughnessFactor *= mix(1.0, .82 + .4 * k, near) * (.88 + .3 * n3(vO * 1.3));"}`); };
+  m.customProgramCacheKey = () => "skin" + cloth; return m;
+}
 export function props(gltf) {
   const S = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .8, vertexColors: true, ...o }), wood = S(0x9a6a43, { roughness: .55, clearcoat: .15 });
   const leafM = S(0x2c5a2b, { roughness: .36, clearcoat: .35, clearcoatRoughness: .4, side: THREE.DoubleSide });
@@ -156,6 +169,8 @@ export function props(gltf) {
     speaker__body: dark, speaker__cloth: S(0x232326, { roughness: 1 }), speaker__rubber: S(0x2b2b2e, { roughness: .8 }), speaker__metal: S(0xb9b9bf, { roughness: .28, metalness: .9 }),
     astro__rock: S(0x86847f, { roughness: .97 }), astro__suit: white, astro__trim: trim, astro__patch: orange, astro__glove: S(0xdad5c9, { roughness: .7 }), astro__panel: trim, astro__blue: S(0x3f7fd0, { roughness: .3 }), astro__glass: S(0x101418, { roughness: .1, clearcoat: 1 }), astrohead__suit: S(0xf4f1ea, { roughness: .25, clearcoat: .8, clearcoatRoughness: .12 }), astrohead__trim: trim, astrohead__patch: orange, astrohead__visor: S(0x07070a, { roughness: .05, metalness: .35, clearcoat: 1, clearcoatRoughness: .03, vertexColors: false }),
     piano__body: S(0x1b2848, { roughness: .42, clearcoat: .2 }), piano__trim: S(0xaeb4c0, { roughness: .35, metalness: .6 }), piano__shadow: S(0x0c0d12, { roughness: .8 }), piano__white: S(0xf4f1e8, { roughness: .24, clearcoat: .6, clearcoatRoughness: .15 }), piano__black: S(0x0e0e10, { roughness: .3, clearcoat: .6 }), piano__screen: S(0x8fb09a, { roughness: .15, clearcoat: 1 }), piano__button: S(0x55607a, { roughness: .6 }), piano__red: S(0xc23b2c, { roughness: .5 }),
+    chair__fabric: skin(S(0x1d1d21, { roughness: .94, sheen: 1, sheenRoughness: .42, sheenColor: new THREE.Color(0x55555e) }), true), chair__piping: S(0x18181b, { roughness: .7 }), chair__thread: S(0x3c3c43, { roughness: .8 }),
+    chair__plastic: skin(S(0x26262a, { roughness: .46 }), false), chair__plastic2: skin(S(0x3a3a40, { roughness: .36 }), false), chair__rubber: skin(S(0x29292c, { roughness: .66 }), false), chairbase__plastic: skin(S(0x28282c, { roughness: .4 }), false), chairbase__rubber: S(0x2c2c30, { roughness: .55 }), chairbase__chrome: S(0xc4c4ca, { roughness: .16, metalness: 1 }),
     ped__plaster: S(0xefebe2, { roughness: .82 }), lily__pot: S(0xf2efe8, { roughness: .3, clearcoat: .6 }), lily__soil: M.plant__soil, lily__stem: S(0x4d7a38), lily__leaf: S(0x2c5f2d, { roughness: .34, clearcoat: .45, side: THREE.DoubleSide }), lily__flower: S(0xf6f4ea, { roughness: .6, side: THREE.DoubleSide }), lily__spike: S(0xe3d28c, { roughness: .9 }) });
   const G = {}, list = []; for (const n in M) G[n.split("__")[0]] ||= new THREE.Group(); gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; list.push([o, n.replace(/[._]?\d+$/, "")]); });
   for (const [o, n] of list) { const me = new THREE.Mesh(o.geometry, M[n]); me.applyMatrix4(o.matrixWorld); me.receiveShadow = true; me.castShadow = !/glass|^plant|plastic|water|piano|ped_|lily/.test(n); if (/water/.test(n)) me.renderOrder = 1; if (/plastic/.test(n)) me.renderOrder = 2; G[n.split("__")[0]].add(me); }

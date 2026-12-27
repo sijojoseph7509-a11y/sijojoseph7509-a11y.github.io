@@ -160,6 +160,7 @@ body { transition: background-color .7s var(--ease); }
   font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; transition: opacity .25s; }
 .coach span { padding: 7px 13px; border-radius: 999px; background: var(--blue); box-shadow: 0 6px 20px rgba(10, 132, 255, .45); }
 .coach i { width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--blue); border-bottom: 0; }
+.coach { transition: opacity .3s; } .coach.quiet { opacity: 0; }   /* one bubble at a time */
 .coach { animation: coachBob 1.6s ease-in-out infinite; }
 @keyframes coachBob { 50% { translate: 0 -6px; } }
 
