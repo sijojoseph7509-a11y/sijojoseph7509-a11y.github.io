@@ -113,11 +113,11 @@ const FIELD = Object.fromEntries(Object.entries({   // the colour, and two light
 /* ---------- poses, in Alto's own units ---------- */
 const HOME = [[-1.075, -1.415], [1.075, -1.415], [-1.075, -.355], [1.075, -.355], [0, -.355], [-.825, 1.015], [.825, 1.015], [-.485, .675], [.485, .675]];
 const seed = i => { const v = Math.sin(i * 91.7 + 13.1) * 43758.5; return v - Math.floor(v); };
-const SPOT = [[-5.9, -.7], [6.6, -.9], [-1.4, 3.5], [6.9, 2.1], [1.5, -.5], [-1, .9], [4.2, 3.7], [1.5, 2.6], [4, 1]], TALL = [[-1.5, -2.3], [1.5, -2.5], [-1.4, 1.5], [1.5, 1.6], [0, -.4], [-1.5, -.4], [.1, 1.5], [0, -2.4], [1.55, -.4]];
+const SPOT = [[-2.9, -1.4], [2.1, -1.6], [-2.5, 2.7], [2.2, .6], [.2, -1.6], [-3, .6], [2.1, 2.7], [.1, 3], [.3, .7]], TALL = [[-1.3, -1.35], [1.4, -1.4], [-1.4, 1.5], [1.4, 1.45], [0, 0], [-1.45, .05], [.1, 1.6], [0, -1.6], [1.5, .05]];
 const P = (x, y, r = 0, s = 1) => ({ x, y, r, s });
 const POSE = {
   alto: i => P(...HOME[i]),
-  loose: (i, tall, wide) => (tall ? P(TALL[i][0], TALL[i][1], seed(i) * 5, .62) : P(SPOT[i][0] * wide, SPOT[i][1], seed(i) * 5, .95)),
+  loose: (i, tall, wide) => (tall ? P(TALL[i][0], TALL[i][1], seed(i) * 5, .5) : P(SPOT[i][0] * Math.min(1, wide), SPOT[i][1], seed(i) * 5, .82)),
   split: i => {                                     // two halves that have stopped talking
     if (i === 4) return P(.05, -2.15, .5);
     const side = HOME[i][0] < 0 ? -1 : 1, a = side * -.1, [x, y] = HOME[i];
@@ -161,6 +161,12 @@ const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t)), mix = (a, b, t) 
 const body = HOME.map((_, i) => ({ x: 0, y: 0, r: 0, s: 1, vx: 0, vy: 0, vr: 0, z: seed(i + 21) * 2 - 1 }));
 let y = scrollY, speed = 0, mx = 0, my = 0, ex = 0, ey = 0, last = 0, first = true, sway = 0;
 addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+/* tap him and he comes apart, then pulls himself together */
+let tapped = -9, him = null;
+const onHim = e => him && !calm && !e.target.closest('a,button,summary,img') && Math.hypot((e.clientX / W - .5) * 10 * W / H - him.x, (.5 - e.clientY / H) * 10 - him.y) < him.s * 1.75;
+addEventListener('click', e => { if (onHim(e)) tapped = performance.now() / 1000; });
+addEventListener('pointermove', e => { document.body.style.cursor = onHim(e) ? 'pointer' : ''; }, { passive: true });
+const burst = i => { const q = HOME[i], l = Math.hypot(q[0], q[1] + .1) || 1, f = 1.5 + seed(i + 50) * .7; return [q[0] / l * f, (q[1] + .1) / l * f * .85, (seed(i + 60) - .5) * 3.4]; }, BURST = HOME.map((_, i) => burst(i));
 const pa = new Float32Array(36), qa = new Float32Array(36);
 function draw(now) {
   requestAnimationFrame(draw);
@@ -177,14 +183,17 @@ function draw(now) {
   const bob = Math.sin(t * 1.05) * .13 + Math.sin(t * .47) * .06, lean = Math.sin(t * .62) * .03 + clamp(sway * .05, -.12, .12) + ex * .03;
   if (!hidden) {
     const A0 = drift(a), B0 = drift(b), gx = mix(a.x, b.x, K) + ex * .12, base = mix(a.y + A0, b.y + B0, K), gs = mix(a.s, b.s, K), gy = base + bob * gs * .75 - clamp(sway * .16, -.5, .5) - ey * .08;
-    const built = mix(A.built || 0, B.built || 0, K), whole = clamp((mix(A.whole, B.whole, K) - .8) / .2), loose = 1 - built, sn = Math.sin(lean), cs = Math.cos(lean);
+    const since = t - tapped, tap = calm || since > 2.3 ? 0 : since < .12 ? since / .12 : 1 - ease(clamp((since - .5) / 1.7));
+    const turn = A.whole && B.whole && A.mood !== B.mood && !calm ? Math.sin(clamp((k - .04) / .92) * Math.PI) : 0, boom = Math.max(tap * (A.whole || B.whole ? 1 : .6), turn);   // a new mood: apart, then together in the new colour
+    const built = mix(A.built || 0, B.built || 0, K) * (1 - boom), whole = clamp((mix(A.whole, B.whole, K) - .8) / .2) * (1 - clamp(boom * 14)), loose = 1 - built, sn = Math.sin(lean), cs = Math.cos(lean);
     body.forEach((o, n) => {
       const pa0 = A.gone ? away(B.at[n], n) : A.at[n], pb0 = B.gone ? away(A.at[n], n) : B.at[n];
       const same = A.whole && B.whole, d = same ? 0 : n / 9 * .3, e = same ? K : ease(clamp((k - d) / .7)), swing = same ? 0 : Math.sin(e * Math.PI), arc = swing * (seed(n + 2) - .5) * 1.1;
       let px = mix(pa0.x, pb0.x, e) + arc, py = mix(pa0.y, pb0.y, e) + Math.abs(arc) * .4;
+      const far = boom * (turn > tap ? .85 : .55); px += BURST[n][0] * far; py += BURST[n][1] * far;
       const free = loose + swing * .6;
       px += Math.sin(t * .43 + n * 2.1) * .13 * free; py += Math.sin(t * .71 + n * 1.7) * .17 * free;
-      const tx = gx + (px * cs - py * sn) * gs + ex * o.z * .28 * free, ty = gy + (py * cs + px * sn) * gs - sway * (.12 + .3 * Math.abs(o.z)) * free, tr = mix(pa0.r, pb0.r, e) + lean + Math.sin(t * .37 + n) * .13 * free, ts = mix(pa0.s, pb0.s, e) * gs;
+      const tx = gx + (px * cs - py * sn) * gs + ex * o.z * .28 * free, ty = gy + (py * cs + px * sn) * gs - sway * (.12 + .3 * Math.abs(o.z)) * free, tr = mix(pa0.r, pb0.r, e) + BURST[n][2] * boom + lean + Math.sin(t * .37 + n) * .13 * free, ts = mix(pa0.s, pb0.s, e) * gs;
       if (calm || first || whole > .999 || Math.hypot(tx - o.x, ty - o.y) > 7) { o.x = tx; o.y = ty; o.r = tr; o.vx = o.vy = o.vr = 0; }
       else {                                        // light things: they follow a little late and settle
         const stiff = 70 + 60 * seed(n + 40), damp = 2 * Math.sqrt(stiff) * .78, h = dt / 2;
@@ -198,6 +207,7 @@ function draw(now) {
     gl.uniform4f(U.G, gx, gy, lean, gs); gl.uniform1f(U.whole, whole); gl.uniform1f(U.eyes, ease(clamp((built * shown - .7) / .3)));
     gl.uniform4f(U.shadow, gx, base - deep * gs, gs * (1.25 - bob * .9), pool * (.8 - bob * 1.2));
   } else { qa.fill(0); gl.uniform1f(U.whole, 0); gl.uniform1f(U.eyes, 0); gl.uniform4f(U.shadow, 0, 0, 1, 0); }
+  him = hidden || (A.gone ? K : B.gone ? 1 - K : 1) < .6 ? null : { x: mix(a.x, b.x, K), y: mix(a.y + drift(a), b.y + drift(b), K), s: mix(a.s, b.s, K) };
   first = false;
   const mood = [0, 1, 2].map(j => A.mood[j].map((v, c) => mix(v, B.mood[j][c], K)));
   ['a', 'b', 'c'].forEach((n, j) => gl.uniform3fv(U[n], mood[j]));

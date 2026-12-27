@@ -1261,3 +1261,4 @@ New sections in tools/handovo/case.html (all `data-new="…"`, 38 → 43 section
 - Source: `~/Documents/Design Portfolio/portfolio/fairshare/case-study/` (`build.py` holds the words). Publish with `python3 build.py && python3 site.py <this repo> <build number>`. Don't edit work/fairshare/ by hand.
 - os.js: a `?open=case:` link to a page-style case study replaces the address, so Back doesn't loop. site-qa knows page-style case studies.
 - tools/fairshare/ belongs to the old layout.
+- v245: Altogether page: numbers on the cover, whole "g", sprayed lists instead of thin-line tables, more motion (tap Alto, mood changes, the two halves join). New card cover and og.jpg.
