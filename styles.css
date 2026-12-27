@@ -1236,7 +1236,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 @media (prefers-reduced-motion: reduce) { .case-dock, .case-dock.on { transition: none; transform: none; } }
 
 /* ───────── the loading page: Sijo's mascot, the bar under him, then Enter in the bar's place ───────── */
-.loader, .loader.ready { display: grid; place-content: center; place-items: center; gap: clamp(18px, 4vh, 40px); padding: 20px; background: #7fab83; overflow: hidden; }
+.loader, .loader.ready { display: grid; place-content: center; place-items: center; gap: clamp(18px, 4vh, 40px); padding: 20px; background: #5d83a6; overflow: hidden; }
 .loader .loader-inner, .loader.ready .loader-inner { display: grid; justify-items: center; gap: 0; width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .mascot { position: relative; width: min(350px, 76vw, 48vh); aspect-ratio: 650 / 651; --ex: 0; --ey: 0; transform-origin: 50% 92%; animation: mcNod 3.6s ease-in-out infinite; }
 .mascot img { position: absolute; inset: 0; width: 100%; height: 100%; }
