@@ -186,7 +186,7 @@
       title: "Skills", key: "4",
       html: () => `
         <h1>What I do</h1>
-        <p class="sub">${esc(S.focus)} and ${esc((S.also || "").toLowerCase())}, with a multidisciplinary toolkit behind it.</p>
+        <p class="sub">${esc(S.focus)}${S.also ? " and " + esc(S.also.toLowerCase()) : ""}, with a multidisciplinary toolkit behind it.</p>
         <div class="disc-grid">${S.skills.map((g, i) => `
           <div class="disc${i === 0 ? " primary" : ""}">
             <span class="disc-ico ${esc(g.icon || "")}">${discIcon(g.icon)}</span>

@@ -6,14 +6,14 @@
 window.SITE = {
   name: "Sijo Joseph",
   first: "SIJO",
-  title: "Product, UX & AI Designer",
-  focus: "Product, UX & AI designer",             // the role he is going for: said first, everywhere
-  also: "Vibe coder",                             // second line of the role: he designs and builds with AI coding agents
-  roleLines: ["Product & UX designer", "AI designer & vibe coder"],   // v148: the About "Role" tile, balanced over two lines
+  title: "Product, UI/UX & Agentic AI Designer",
+  focus: "Product, UI/UX & Agentic AI designer",             // the role he is going for: said first, everywhere
+  also: "",                                       // a second line of the role, if he wants one again (was "Vibe coder")
+  roleLines: ["Product & UI/UX designer", "Agentic AI designer"],   // v148: the About "Role" tile, balanced over two lines
   education: "M.Des in Design for Retail Experience, NID Bengaluru",
-  seeking: "Open to product, UX and AI design roles.",
+  seeking: "Open to product, UI/UX and agentic AI design roles.",
   tagline: "Real people, real stakes, a process I don't skip. That's how a messy problem becomes a design that feels obvious.",   // v165: Sijo's pick (About lead)
-  roles: ["Product Designer", "UX Designer", "AI Designer", "Vibe Coder", "Brand Strategist"],
+  roles: ["Product Designer", "UI/UX Designer", "Agentic AI Designer"],
   location: "Bangalore, India",
   email: "sijojoseph7509@gmail.com",
   analytics: "1bd5e5d0-dafc-4bae-8a4c-c4046bd56e07",   // Umami Cloud website ID (cloud.umami.is); empty = no counting. See track.js

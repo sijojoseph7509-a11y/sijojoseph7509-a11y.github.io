@@ -1,5 +1,5 @@
 // The parts of the page that aren't painted: steps that change while the page is held still, the sketch strip, words settling in, the top bar.
-import { spray } from './spray.js?v=245';
+import { spray } from './spray.js?v=246';
 const $ = (s, r = document) => [...r.querySelectorAll(s)], clamp = t => Math.min(1, Math.max(0, t)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nav = document.querySelector('nav'), here = document.getElementById('here'), chs = $('[data-ch]');
 const held = $('[data-steps]').map(el => ({ el, steps: $('.step', el), shots: $('.screen img', el), no: el.querySelector('.dots'), at: -1 }));

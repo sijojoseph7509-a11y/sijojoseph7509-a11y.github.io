@@ -22,9 +22,9 @@ def write_page(slug, P, main):
     prev, nxt = PROJECTS[ORDER[k - 1]], PROJECTS[ORDER[(k + 1) % len(ORDER)]]
     url = f'{SITE}/work/{slug}/'
     og = f'{SITE}/work/{slug}/fx/og.jpg'
-    title = f'{P["title"]} · Sijo Joseph, product, UX and AI designer'
+    title = f'{P["title"]} · Sijo Joseph, product, UI/UX and agentic AI designer'
     ld = {"@context": "https://schema.org", "@type": "CreativeWork", "name": P['title'], "description": P['summary'], "url": url, "image": og,
-          "genre": P['tag'], "author": {"@type": "Person", "name": "Sijo Joseph", "url": SITE + "/", "jobTitle": "Product, UX and AI designer"}}
+          "genre": P['tag'], "author": {"@type": "Person", "name": "Sijo Joseph", "url": SITE + "/", "jobTitle": "Product, UI/UX and Agentic AI designer"}}
     doc = f'''<!doctype html>
 <html lang="en">
 <head>
@@ -53,7 +53,7 @@ def write_page(slug, P, main):
 <body class="rp">
   <a class="rp-skip" href="work/{slug}/#reader">Skip to the case study</a>
   <header class="rp-top">
-    <a class="rp-me" href="./">Sijo Joseph <span>Product, UX &amp; AI designer</span></a>
+    <a class="rp-me" href="./">Sijo Joseph <span>Product, UI/UX &amp; Agentic AI designer</span></a>
     <nav class="rp-nav" aria-label="Case studies">{''.join(f'<a href="work/{s}/"' + (' aria-current="page"' if s == slug else '') + f'>{esc(PROJECTS[s]["title"])}</a>' for s in ORDER)}</nav>
   </header>
   <p class="rp-meta"><span>{esc(P['tag'])}</span><span>{esc(P['status'])}</span><a href="./?open=case:{slug}">See the original layout ›</a></p>
