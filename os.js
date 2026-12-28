@@ -992,7 +992,7 @@
   // portfolio instead of leaving a black loading screen. Time spent on the password screen doesn't count.
   (() => {
     let waited = 0, failed = false;
-    addEventListener("error", (e) => { if (/main\.js|three|cat\.js/.test(e.filename || "")) failed = true; });
+    addEventListener("error", (e) => { if (/main\.js|desk\.min/.test(e.filename || "")) failed = true; });
     const tick = () => {
       if (window.Desk && Desk.state && Desk.state().started) return;
       waited += 1;
@@ -1005,4 +1005,11 @@
     };
     setTimeout(tick, 1000);
   })();
+
+  // v250: keep the site's versioned files on the device, so the next visit opens almost at once (sw.js). Not while working locally.
+  const local = /^(localhost|127\.|\[::1\])/.test(location.hostname) && !/[?&]sw/.test(location.search);
+  if ("serviceWorker" in navigator && !local) addEventListener("load", () => setTimeout(() => {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready)
+      .then((r) => r.active.postMessage(performance.getEntriesByType("resource").map((e) => e.name))).catch(() => {});
+  }, 6000));
 })();

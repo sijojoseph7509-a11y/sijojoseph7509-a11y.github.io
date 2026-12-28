@@ -1,13 +1,14 @@
 import * as THREE from "three";
-import * as Look from "./room-look.js?v=249";
+import * as Look from "./room-look.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Sound } from "./sound.js?v=225";
-import { sharpen, rr, bezier, tileNoise, wrapText } from "./room-utils.js?v=225";
+import { Sound } from "./sound.js";
+import { createCat } from "./cat.js";
+import { sharpen, rr, bezier, tileNoise, wrapText } from "./room-utils.js";
 
 const S = window.SITE;
 const TOUCH = matchMedia("(pointer: coarse)").matches;   // phones & tablets: say "tap", no hover effects
@@ -31,7 +32,7 @@ manager.onProgress = (url, loaded, total) => { modelFrac = loaded / total; if (d
 const fetched = new Map();
 function fetchAsset(url) {   // one download per file; a failed download is forgotten so a retry fetches it again
   if (!fetched.has(url)) {
-    const loader = /\.(jpe?g|png)(\?|$)/.test(url) ? new THREE.ImageLoader(manager) : new THREE.FileLoader(manager).setResponseType("arraybuffer");
+    const loader = /\.(jpe?g|png|webp)(\?|$)/.test(url) ? new THREE.ImageLoader(manager) : new THREE.FileLoader(manager).setResponseType("arraybuffer");
     fetched.set(url, loader.loadAsync(url).catch((err) => { fetched.delete(url); throw err; }));
   }
   return fetched.get(url);
@@ -42,11 +43,18 @@ function fetchAsset(url) {   // one download per file; a failed download is forg
 const BUILD = new URL(import.meta.url).searchParams.get("v") || "dev";
 const asset = (u) => `${u}?v=${BUILD}`;
 const MODEL = {
-  shea: asset("models/cat/shea.glb"), coat: asset("models/cat/shea-fur.glb"), catDiffuse: asset("models/cat/cat_diffuse.jpg"), catBump: asset("models/cat/cat_bump.jpg"),
+  shea: asset("models/cat/shea.glb"), coat: asset("models/cat/shea-fur.glb"), catDiffuse: asset("models/cat/cat_diffuse.webp"), catBump: asset("models/cat/cat_bump.webp"),
   props: asset("models/room/props.glb"),
-  ball: asset("models/football/football.glb"), ballColor: asset("models/football/color.jpg"), ballNormal: asset("models/football/normal.jpg"), ballARM: asset("models/football/arm.jpg")
+  ball: asset("models/football/football.glb"), ballColor: asset("models/football/color.webp"), ballNormal: asset("models/football/normal.webp"), ballARM: asset("models/football/arm.webp")
 };
-Object.values(MODEL).forEach((u) => fetchAsset(u).catch(() => {}));
+const modelFiles = Promise.allSettled(Object.values(MODEL).map((u) => fetchAsset(u)));
+// v250: the big pictures (desk mat, window view, wall prints) start once the models are down, so they never slow the desk itself.
+// Each is put on the graphics card as it arrives: behind the welcome card, not in the middle of the fly-in.
+const pictures = [];
+function picture(url, use) {
+  pictures.push(modelFiles.then(() => new THREE.TextureLoader().loadAsync(asset(url))).then((t) => { use(t); if (!SOFTWARE_GL) renderer.initTexture(t); shadowDirty = true; if (STILL) stillUntil = performance.now() + 400; })
+    .catch((e) => console.warn("Picture could not be loaded:", url, e)));
+}
 
 // Apple-style type: the system font where available (San Francisco on Apple devices), Inter elsewhere
 const UI = '-apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif';
@@ -110,6 +118,7 @@ $("#glitchReload").addEventListener("click", () => location.reload());
 $("#glitchSimple").addEventListener("click", (e) => { e.preventDefault(); $("#glitch").hidden = true; window.OS.open("about"); });
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname);   // v250: asking the driver for its log makes the page wait
 renderer.shadowMap.autoUpdate = false;   // v143: shadow maps are redrawn on a schedule in loop(), not every frame
 let shadowTick = 0, shadowDirty = true, dragging = false;
 renderer.shadowMap.type = LIGHT_GPU ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
@@ -408,7 +417,7 @@ deskMat.add(deskMatFace);
   for (let x = -W2; x <= W2; x += S) at.push([x, D2, 0], [x, -D2, 0]); for (let z = -D2; z <= D2; z += S) at.push([W2, z, 1], [-W2, z, 1]);
   const st = new THREE.InstancedMesh(geo, mat(0x3f4f9c, { roughness: 0.8 }), at.length), d = new THREE.Object3D(); at.forEach(([x, z, q], i) => { d.position.set(x, 0.036, z); d.rotation.y = q * Math.PI / 2 + 0.12; d.updateMatrix(); st.setMatrixAt(i, d.matrix); }); st.raycast = () => {}; deskMat.add(st); }
 scene.add(deskMat);
-new THREE.TextureLoader().load(asset(TOUCH ? "assets/deskmat-phone.webp" : "assets/deskmat.webp"), (t) => {
+picture(TOUCH ? "assets/deskmat-phone.webp" : "assets/deskmat.webp", (t) => {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();   // stays crisp at the low, grazing camera angle
   deskMatFace.material.map = t; deskMatFace.material.needsUpdate = true;
@@ -1042,7 +1051,7 @@ windowView.onBeforeRender = () => {   // the window's orientation, once (the roo
   windowView.userData.rot = true;
 };
 corner.add(windowView);
-new THREE.TextureLoader().load(asset("assets/window/gated-community.webp"), (t) => {
+picture("assets/window/gated-community.webp", (t) => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   winViewMat.uniforms.uView.value = t; winViewMat.uniforms.uReady.value = 1;
 });
@@ -1126,7 +1135,7 @@ const PRINTS_W = 16, PRINTS_H = PRINTS_W * 1160 / 2048;   // ≈80 × 45 cm, ten
   geo.computeVertexNormals();
   const mat_ = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, transparent: true, alphaTest: 0.5, roughness: 0.6 }); Look.baked(mat_, "left");
   const prints = new THREE.Mesh(geo, mat_); prints.receiveShadow = true; prints.position.z = 0.05; popArt.add(prints);
-  new THREE.TextureLoader().load(asset("assets/wall-prints.webp"), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat_.map = t; mat_.color.set(0xffffff); mat_.needsUpdate = true; }); }
+  picture("assets/wall-prints.webp", (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat_.map = t; mat_.color.set(0xffffff); mat_.needsUpdate = true; }); }
 popArt.position.set(onLeft(13), FLOOR_Y + 34, 0.02);
 leftWall.add(popArt);
 interactive(popArt, "One Piece prints on my wall", () => { Sound.click(); wiggle(popArt); });
@@ -1273,7 +1282,7 @@ let screenMode = "idle", typed = "", typeTimer = 0;
 // laptop wallpaper: Sijo's photo. WALL_FOCUS = which part of the photo to keep when cropping (0–1 across, 0–1 down)
 const WALL_FOCUS = [1, 0.3];   // v155: the amphitheatre photo, Sijo just left of centre; keep the right edge so he sits left of the window
 const wallImg = new Image();
-wallImg.src = asset("assets/wallpaper-sm.jpg");   // v164: the laptop screen needs only 1400 px; the Mac desktop uses the 3840 px original
+modelFiles.then(() => { wallImg.src = asset("assets/wallpaper-sm.webp"); });   // v164: the laptop screen needs only 1400 px; the Mac desktop uses the 3840 px original
 // v145: the pulsing "Click to open" button is a small plane over the screen whose opacity pulses (nearly free), so the
 // 1600×1024 screen canvas is redrawn and re-uploaded only when something on it changes — re-uploading it 30×/s made the
 // desk stutter on Windows, where canvas→WebGL uploads are slow
@@ -1792,7 +1801,6 @@ async function loadCat() {
   const [gltf, diffuse, bump] = await Promise.all([loadGLB(MODEL.shea), loadTex(MODEL.catDiffuse), loadTex(MODEL.catBump)]);
   const skin = Look.catSkin(diffuse.image, renderer.capabilities.getMaxAnisotropy()), fur = Look.wetEyes(new THREE.MeshStandardMaterial({ map: skin.map, bumpMap: bump, bumpScale: 2, roughness: 0.92 }));
   gltf.scene.traverse((m) => { if (m.isMesh) m.material = fur; });
-  const { createCat } = await import(`./cat.js?v=${BUILD}`);
   shea = createCat({ gltf, height: CAT_HEIGHT, groundAt, levelAt });
   Look.whiskers(gltf.scene);
   // her coat: thousands of strands standing on a lighter copy of her body, moved by the same skeleton
@@ -1953,12 +1961,28 @@ function draw(f) {
   if (!lean) return;
   camera.position.copy(_pp); camera.quaternion.copy(_pq); camera.updateMatrixWorld();
 }
+// v250: the shaders are built by the graphics driver in parallel, starting while the models are still downloading (before, each one was
+// built on first use with the page frozen: 0.3 s on a Mac, far longer on Windows). Two sets: for the screen, and for the reflection photographs.
+const photoTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+function buildShaders(screenOnly) {
+  if (SOFTWARE_GL) return Promise.resolve();
+  const jobs = [];
+  try {
+    jobs.push(renderer.compileAsync(scene, camera));
+    if (!screenOnly) { const fog = scene.fog; scene.fog = null; renderer.setRenderTarget(photoTarget); jobs.push(renderer.compileAsync(scene, camera)); renderer.setRenderTarget(null); scene.fog = fog; }
+  } catch (_) { renderer.setRenderTarget(null); }
+  return Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 1500))]);
+}
+buildShaders();
 const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(loadLight), attempt(loadProps)])
   .then((r) => r.forEach((x) => x.status === "rejected" && console.warn("Model could not be loaded:", x.reason)));
 // Don't hold the page hostage on a slow connection: after a few seconds the desk opens anyway
 // and any model still downloading appears as soon as it arrives.
 // (counted from when this script started, so a slow font download doesn't add to it)
-await Promise.race([models, new Promise((r) => setTimeout(r, Math.max(0, 5000 - (performance.now() - T0))))]);
+await Promise.race([models, new Promise((r) => setTimeout(r, Math.max(0, 4500 - (performance.now() - T0))))]);
+
+let picturesIn = false; const allPictures = Promise.all(pictures).then(() => { picturesIn = true; });
+await Promise.race([allPictures, new Promise((r) => setTimeout(r, 250))]);   // on a quick connection they are in already
 
 /* ───────────────────────── Start ───────────────────────── */
 drawScreen(0);
@@ -1966,12 +1990,21 @@ function photograph() {   // reflections of this room instead of a studio
   try { roomEnv = Look.photographRoom(renderer, scene, { hide: [dustPts, shaft, halo, glowSprite, windowHit], setMix: (k) => applyDay(k), boost: (on, k) => { bulb.material.color.setHex(0xffd39a).multiplyScalar(on ? 14 : 1); winViewMat.uniforms.uBoost.value = on ? (k ? 1.5 : 3.2) : 1; } }); } catch (e) { console.warn("Room reflections skipped:", e); }
   applyDay(dayMix); shadowDirty = true;
 }
+await buildShaders();
 if (!SOFTWARE_GL) photograph();
+// anything that came after the desk was ready: the reflections are taken again and the new shaders built while the welcome card is still up
+const onTime = picturesIn;
+Promise.all([allPictures, models]).then(async () => {
+  while (!started) await new Promise((r) => setTimeout(r, 50));
+  if (onTime || SOFTWARE_GL) return;
+  if (!entered) photograph();
+  try { await renderer.compileAsync(scene, camera); } catch (_) {}
+});
 setProgress(98, "warming up…");
 // compile shaders without freezing the page (uses parallel compilation where the GPU driver supports it)
 // v160: shader warm-up capped at 1.5 s (was 4 s), and skipped where 3D is drawn on the CPU: there it took 4.5 s+ on a fast Mac
 // and 15-20 s on an ordinary laptop, all before the welcome card appeared; that desk only ever draws still frames anyway
-if (!SOFTWARE_GL) try { await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 1500))]); } catch (_) {}
+await buildShaders(true);
 // v145: upload every texture now, behind the loading screen, instead of the first time it comes into view (that stalled drags on Windows)
 if (!SOFTWARE_GL) try { const seen = new Set(); scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k in m) { const v = m[k]; if (v && v.isTexture && !seen.has(v)) { seen.add(v); renderer.initTexture(v); } } }); } catch (_) {}
 // v145: off Apple, time a few real frames (each waited for on the GPU) and pick the quality once, here — not by stuttering at the desk
