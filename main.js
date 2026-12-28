@@ -2161,7 +2161,8 @@ else {
 // Coming back to the site later (reopened tab, back/forward cache, or after 10+ min away) starts at the desk,
 // not inside the Mac
 let hiddenAt = 0;
-const backToDesk = () => { if (window.OS.isOpen()) window.OS.close(); };
+const backToDesk = () => { if (window.__toCase) { setTimeout(() => { window.__toCase = false; }, 800); return; }   // v251: back from a case study: stay in Work
+  if (window.OS.isOpen()) window.OS.close(); };
 addEventListener("pageshow", (e) => { if (e.persisted) backToDesk(); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) hiddenAt = Date.now();

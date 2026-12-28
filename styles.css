@@ -63,13 +63,13 @@ body { transition: background-color .7s var(--ease); }
   white-space: nowrap; transition: opacity .5s; pointer-events: none;
 }
 /* frosted pill like the hint, so it never blends into the wall behind it */
-.skip { padding: 8px 14px; border-radius: 99px; color: #5aaeff !important; background: var(--glass-dark);
+.skip { padding: 8px 14px; border-radius: 99px; color: #fff !important; background: var(--glass-dark);
   backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15), 0 6px 18px rgba(0, 0, 0, .25); }
 .skip:hover { text-decoration: none !important; background: rgba(70, 70, 76, .6); }
 .skip { position: fixed; right: calc(20px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 4; font-size: 13px; color: var(--blue); text-decoration: none; font-weight: 500; }
 
-/* Top nav — same blue + font as the "open portfolio" link, on the same frosted glass as the hint pill */
+/* Top nav — same colour + font as the "open portfolio" link, on the same frosted glass as the hint pill */
 .topnav {
   position: fixed; top: calc(24px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
   display: flex; gap: 2px; padding: 4px; border-radius: 99px;
@@ -78,7 +78,7 @@ body { transition: background-color .7s var(--ease); }
 }
 .topnav a {
   padding: 8px 16px; border-radius: 99px; font-family: var(--font); font-size: 13px; font-weight: 500;
-  color: #5aaeff; text-decoration: none; letter-spacing: -.01em; transition: background .2s;   /* brighter than --blue: ≥4.5:1 on the glass over the warm wall */
+  color: #fff; text-decoration: none; letter-spacing: -.01em; transition: background .2s;   /* v251: white; the blue was hard to read over the lamplit wall */
 }
 .topnav a:hover { background: rgba(255, 255, 255, .08); text-decoration: none; }
 .topnav a:focus-visible { outline: 2px solid rgba(10, 132, 255, .6); outline-offset: 1px; }
@@ -1242,7 +1242,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .mascot { position: relative; width: min(350px, 76vw, 48vh); aspect-ratio: 650 / 651; --ex: 0; --ey: 0; transform-origin: 50% 92%; animation: mcNod 3.6s ease-in-out infinite; }
 .mascot img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mc-awake, .mc-closed, .mc-eyes { opacity: 0; }
-.mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp?v=250") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp?v=250") center / 100% 100% no-repeat; }
+.mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp?v=251") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp?v=251") center / 100% 100% no-repeat; }
 .mc-eyes i { position: absolute; top: 57.6%; left: 41.2%; width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0 13%, #17120f 17%); transform: translate(calc(var(--ex) * 62%), calc(var(--ey) * 22%)); }
 .mc-eyes i + i { left: 58.6%; }
 .awake .mascot { animation: mcWake .7s cubic-bezier(.3, 1.5, .5, 1) both; }
@@ -1287,7 +1287,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .assist[hidden], .assist [hidden] { display: none !important; }
 .as-face { position: relative; display: block; width: 100%; aspect-ratio: 650 / 651; --ex: 0; --ey: 0; }
 .as-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp?v=250"); mask-image: url("assets/mascot/a-eyes.webp?v=250"); } .as-face .as-shut { opacity: 0; }
+.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp?v=251"); mask-image: url("assets/mascot/a-eyes.webp?v=251"); } .as-face .as-shut { opacity: 0; }
 .assist.blink .as-shut { opacity: 1; } .assist.blink .mc-eyes { opacity: 0; }
 .as-btn { position: relative; display: block; width: 78px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 60%; transition: scale .35s var(--spring), rotate .35s var(--spring); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); -webkit-tap-highlight-color: transparent; }
 .as-btn:hover { scale: 1.08; rotate: -4deg; } .as-btn:active { scale: .95; }
@@ -1331,3 +1331,18 @@ body:has(.os:not([hidden])) .as-btn { width: 58px; } body:has(.os:not([hidden]))
 .work-card .wc-info { display: flex; flex-flow: row wrap; align-items: baseline; gap: 2px 14px; padding: 16px 4px 0; background: none; color: var(--t1); }
 .work-card .wc-info b { margin: 0; font-size: 22px; } .work-card .wc-info > span { font-size: 15px; line-height: 1.4; color: var(--t2); }
 @media (min-width: 761px) { .works .work-card:first-child { grid-column: 1 / -1; } .works .work-card:first-child .wc-img img { aspect-ratio: 16 / 8.6; object-position: 50% 100%; } .works .work-card:first-child .wc-info b { font-size: 28px; } .works .work-card:first-child .wc-info > span { font-size: 17px; } }
+
+/* v251 — a phone on its side: the Mac window gets the whole height (the dock left it a thin strip); "Back to Desk" is in the Portfolio menu */
+@media (max-height: 500px) and (min-width: 501px) {
+  .os-screen:not(.case-fs) .win { top: calc(30px + env(safe-area-inset-top)); bottom: calc(6px + env(safe-area-inset-bottom)); max-height: none; margin: 0; }
+  .os-screen:not(.case-fs):has(.win:not([hidden]):not(.min)) .dock { display: none; }
+  body:has(.os:not([hidden])) .assist:not(.on) { display: none; }
+}
+/* the assistant's hello and the hint share the bottom of small screens: one at a time */
+@media (max-width: 1100px) { body:has(.as-hello:not([hidden])) .hint { opacity: 0; } }
+/* v251: labels that were 9.5 to 12px */
+.sidebar h4, .os .win dl dt, .os .tile small, .os .cap small, .os .next-hint span { font-size: 13px; }
+.sidebar b { font-size: 13px; } .sidebar b + span, .sidebar b ~ span { font-size: 12px; }
+.dock .dock-item .name { font-size: 12px; }
+@media (max-width: 760px) { .dock .dock-item .name { font-size: 10.5px; letter-spacing: -.01em; } }
+@media (max-width: 350px) { .dock .dock-item .name { font-size: 9.5px; } }

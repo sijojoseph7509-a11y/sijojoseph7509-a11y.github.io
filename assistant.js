@@ -7,7 +7,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
   const count = (n) => { try { window.SJT && window.SJT.event("assistant-" + n); } catch (_) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp?v=250`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
+  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp?v=251`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
   const face = () => { const f = el("span", "as-face"), eyes = el("span", "mc-eyes"); eyes.append(el("i"), el("i")); f.append(img("as-open", "awake"), eyes, img("as-shut", "closed")); return f; };
 
   /* ── what it knows ── */
@@ -92,10 +92,10 @@
   /* ── small jobs ── */
   const deskReady = () => !!(window.Desk && window.Desk.assist && window.Desk.state && window.Desk.state().started);
   const osOpen = () => !!(window.OS && window.OS.isOpen());
-  function openApp(k) { count("open-" + k); setTimeout(() => { shut(); if (osOpen()) window.OS.go(k); else if (!deskReady()) window.OS.open(k); else window.Desk.assist.boot(k); }, 350); return null; }
+  function openApp(k) { if (k === "lab") k = "ai"; count("open-" + k); setTimeout(() => { shut(); if (osOpen()) window.OS.go(k); else if (!deskReady()) window.OS.open(k); else window.Desk.assist.boot(k); }, 350); return null; }
   function openCase(k) {
     ST.proj = k; count("case-" + k); const p = S.projects.find((x) => x.case && x.case.slug === proj[k].slug); if (!p) return openApp("work");
-    setTimeout(() => { shut(); if (p.case.page) location.href = p.case.page; else if (osOpen()) window.OS.go("case:" + p.case.slug); else if (!deskReady()) window.OS.open("case:" + p.case.slug); else window.Desk.assist.boot("case:" + p.case.slug); }, 350); return null;
+    setTimeout(() => { shut(); if (osOpen()) window.OS.go("case:" + p.case.slug); else if (!deskReady()) window.OS.open("case:" + p.case.slug); else window.Desk.assist.boot("case:" + p.case.slug); }, 350); return null;
   }
   function room(what) {
     if (!deskReady()) return "The room isn't ready yet. Try again in a moment.";

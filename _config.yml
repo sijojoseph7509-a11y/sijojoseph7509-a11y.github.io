@@ -2,6 +2,10 @@
 # in the repository but off the public website (sijo.work/HANDOVER.md etc. return 404).
 exclude:
   - HANDOVER.md
+  - HANDOVER-NEXT.md
+  - sweep-shots
+  - archive
+  - mobile-preview.html
   - CLAUDE.md
   - tools
   - .claude

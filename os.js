@@ -337,6 +337,7 @@
   function viewTransition(update) {
     inVT = true;
     let vt; try { vt = document.startViewTransition(() => { try { update(); } finally { inVT = false; } }); } catch (_) { inVT = false; return update(); }
+    vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});   // leaving the page mid-transition is not an error
     vt.finished.catch(() => {}).finally(() => { inVT = false; });
   }
   function morphWindow(change) {
@@ -356,7 +357,7 @@
     const k = list.findIndex((x) => x.case.slug === slug);
     if (k < 0) return show("work");
     const p = list[k], prev = list[(k - 1 + list.length) % list.length], next = list[(k + 1) % list.length];
-    if (p.case.page) { if (new URLSearchParams(location.search).get("open")) location.replace(p.case.page); else location.href = p.case.page; return; }   // a case study with its own long-scroll web page (Altogether); a ?open= link is replaced so Back is not a loop
+    if (p.case.page) { window.__toCase = true; try { sessionStorage.setItem("sjToCase", "1"); } catch (_) {} if (String(new URLSearchParams(location.search).get("open")).startsWith("case:")) location.replace(p.case.page); else location.href = p.case.page; return; }   // a case study with its own long-scroll web page (Altogether); a ?open= link is replaced so Back is not a loop
     try { const st = history.state || {}; if (st.sjCase) history.replaceState({ sjDesktop: 1, sjCase: slug }, ""); else history.pushState({ sjDesktop: 1, sjCase: slug }, ""); } catch (_) {}
     const entering = !caseSlug;
     caseSlug = slug; current = "work";
@@ -599,12 +600,13 @@
   }, { passive: true });
   body.addEventListener("touchstart", (e) => { ty = atEnd() ? e.touches[0].clientY : null; }, { passive: true });
   body.addEventListener("touchend", (e) => { if (ty != null && hint() && !body.classList.contains("case-mode") && ty - e.changedTouches[0].clientY > 140 && atEnd()) pageOn(); ty = null; }, { passive: true });
-  const closeWindow = () => {   // v148: a quick fade-and-settle, like macOS, instead of vanishing
+  const closeWindow = () => { if (win.hidden) return;   // v148: a quick fade-and-settle, like macOS, instead of vanishing
+    win.classList.add("closing");   // v251: before the reduced-motion shortcut, which did nothing without it
     const done = () => { if (!win.classList.contains("closing")) return; win.classList.remove("closing"); win.hidden = true; document.querySelectorAll(".running").forEach((b) => b.classList.remove("running")); };
-    if (win.hidden) return; if (reducedMotion || !win.animate) return done();
-    win.classList.add("closing"); setTimeout(done, 200);
+    if (reducedMotion || !win.animate) return done();
+    setTimeout(done, 200);
   };
-  const minimize = () => { if (win.hidden) return; win.classList.add("min"); setTimeout(() => { win.hidden = true; win.classList.remove("min"); }, 340); };
+  const minimize = () => { if (win.hidden) return; win.classList.add("min"); setTimeout(() => { if (!win.classList.contains("min")) return; win.hidden = true; win.classList.remove("min"); }, 340); };
   const zoom = () => { resetWindowPlacement(); win.classList.toggle("max"); };
 
   os.addEventListener("click", (e) => {
@@ -682,6 +684,7 @@
   tbShare.setAttribute("role", "button"); tbShare.setAttribute("aria-label", "Copy link to this portfolio"); tbShare.tabIndex = 0;
   tbSearch.addEventListener("click", () => openSpotlight());
   tbShare.addEventListener("click", () => copyLink());
+  [tbSearch, tbShare].forEach((b) => b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } }));
 
   function toast(msg, ms = 1800) {
     const t = $("#toast"); t.textContent = msg; t.hidden = false;
@@ -723,11 +726,11 @@
   /* ── Menu bar menus (like a Mac app) ── */
   const MENUS = {
     portfolio: [["About This Portfolio", () => show("about")], null, ["Back to Desk", () => close(), "Esc"]],
-    file: [["New Window", null, "N"], ["Open Work…", () => show("work"), "O"], null, ["Close Window", closeWindow, "W"]],
+    file: [["New Window", null], ["Open Work…", () => show("work"), "O"], null, ["Close Window", closeWindow]],
     edit: [["Undo", null, "Z"], ["Redo", null, "⇧Z"], null, ["Copy Link to Portfolio", copyLink], ["Find…", () => openSpotlight(), "K"]],
-    view: [["Enter Full Screen", zoom, "⌃F"], null, ["Show Sidebar", null]],
+    view: [["Enter Full Screen", zoom], null, ["Show Sidebar", null]],
     go: Object.entries(apps).map(([k, a]) => [a.title, () => show(k), a.key]),
-    window: [["Minimize", minimize, "M"], ["Zoom", zoom], null, ["Bring All to Front", () => { if (win.hidden) show(current); }]],
+    window: [["Minimize", minimize], ["Zoom", zoom], null, ["Bring All to Front", () => { if (win.hidden) show(current); }]],
     help: [["Search the Portfolio", () => openSpotlight(), "K"], null, ["Contact Sijo…", () => show("contact")]]
   };
   const menu = $("#mbMenu");
@@ -806,8 +809,7 @@
     const go = Object.entries(apps).find(([, a]) => a.key === k);
     if (go) { e.preventDefault(); show(go[0]); }
     else if (k === "k") { e.preventDefault(); openSpotlight(); }
-    else if (k === "w") { e.preventDefault(); closeWindow(); }
-    else if (k === "m") { e.preventDefault(); minimize(); }
+    else if (k === "o") { e.preventDefault(); show("work"); }   // v251: ⌘W, ⌘M and ⌘N belong to the browser (they closed the visitor's tab), so the menus no longer show them
   });
 
   // Menu-bar clock, macOS style: "Sat 3 Oct  3:02 AM"
@@ -841,7 +843,7 @@
     if (Math.abs(r.width / vw - 1) > 0.08 || Math.abs(r.height / vh - 1) > 0.08) screen.style.setProperty("--z", "1");
   }
   let fitT = 0;
-  addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(fitScreen, 120); });   // resized, or moved to another screen
+  addEventListener("resize", () => { if (win.style.left && !drag) resetWindowPlacement(); clearTimeout(fitT); fitT = setTimeout(fitScreen, 120); });   // resized, or moved to another screen
   // Back button / phone back-swipe: opening the desktop adds a history step, so "back" closes it
   // (returning to the desk) instead of leaving the site.
   let skipPop = false;
@@ -850,7 +852,12 @@
     if (caseSlug) return show("work", true);   // back gesture inside a case study: return to the Work list
     if (!os.hidden) close(true);
   });
-  try { if (history.state && history.state.sjDesktop) history.replaceState(null, ""); } catch (_) {}   // reloaded while open
+  try { if (history.state && history.state.sjDesktop) {
+    // v251: the browser's Back from a case study returns to Work, where the visitor was; a reload starts at the desk as always
+    const u = new URL(location.href), back = performance.getEntriesByType("navigation")[0]?.type === "back_forward" && sessionStorage.getItem("sjToCase");
+    sessionStorage.removeItem("sjToCase"); if (back) { window.__backToWork = true; u.searchParams.set("open", "work"); }
+    history.replaceState(null, "", u);
+  } } catch (_) {}
 
   function open(key = "about", closeCb, fromRect) {
     onClose = closeCb || (() => {});
@@ -932,7 +939,7 @@
   // v249: the desk always comes first. "?open=work" goes straight to Work only when you come back from a case study ("All work");
   // typed, saved or refreshed, it starts at the welcome card and the desk like any other visit.
   (() => {
-    const u = new URL(location.href); if (u.searchParams.get("open") !== "work") return;
+    const u = new URL(location.href); if (u.searchParams.get("open") !== "work" || window.__backToWork) return;
     let fromCase = false; try { const r = new URL(document.referrer); fromCase = r.origin === location.origin && r.pathname.startsWith("/work/"); } catch (_) {}
     if (fromCase && performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
     u.searchParams.delete("open"); history.replaceState(history.state, "", u);
@@ -998,7 +1005,8 @@
       waited += 1;
       if (failed || waited >= 25) {
         $("#loader") && $("#loader").classList.add("done");
-        if (os.hidden) { open("about"); toast("The 3D desk couldn't start here, so this is the simple version."); }
+        window.__skippedDesk = true;   // v251: if the desk does arrive later, it opens behind the Mac instead of staying frozen
+        if (os.hidden) { open("about", () => { if (!failed && !window.__no3D && !(window.Desk && Desk.state && Desk.state().started)) $("#loader")?.classList.remove("done"); }); toast("The 3D desk couldn't start here, so this is the simple version."); }
         return;
       }
       setTimeout(tick, 1000);
