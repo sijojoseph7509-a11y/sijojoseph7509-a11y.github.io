@@ -929,6 +929,14 @@
 
   // v166: the welcome card is usable from the first paint. Enter clicked before the desk has loaded waits on the button
   // ("Loading the desk… 70%") and goes in the moment it is ready; most visitors read the card for a few seconds anyway.
+  // v249: the desk always comes first. "?open=work" goes straight to Work only when you come back from a case study ("All work");
+  // typed, saved or refreshed, it starts at the welcome card and the desk like any other visit.
+  (() => {
+    const u = new URL(location.href); if (u.searchParams.get("open") !== "work") return;
+    let fromCase = false; try { const r = new URL(document.referrer); fromCase = r.origin === location.origin && r.pathname.startsWith("/work/"); } catch (_) {}
+    if (fromCase && performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
+    u.searchParams.delete("open"); history.replaceState(history.state, "", u);
+  })();
   (() => {
     if (new URLSearchParams(location.search).get("open")) return;   // a deep link skips the welcome
     const ld = document.getElementById("loader"), intro = document.getElementById("intro"), go = document.getElementById("introGo"), snd = document.getElementById("introSound");
@@ -944,6 +952,11 @@
         go.textContent = "Opening when ready…"; setTimeout(tick, 200); };   // v176: the bar above shows the progress
       tick();
     };
+    // v249: the Enter key works anywhere on the welcome card (the button is hidden while loading, so it can't hold the focus)
+    addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || ld.classList.contains("done") || (document.activeElement && document.activeElement !== document.body)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) go.click();
+    });
     go.addEventListener("click", wait(false)); if (snd) snd.addEventListener("click", wait(true));
   })();
   // The mascot on the loading page: once the desk is ready he is awake, his eyes follow the pointer and he blinks now and then.

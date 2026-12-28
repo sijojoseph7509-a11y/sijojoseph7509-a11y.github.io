@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import * as Look from "./room-look.js?v=248";
+import * as Look from "./room-look.js?v=249";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -671,7 +671,7 @@ pkRing.rotation.x = Math.PI / 2; pkRing.position.y = 0.03;
 powerKey.add(pkCap, pkRing);
 powerKey.position.set(KX0 + 14 * KP, TOP + 0.03, -1.6);
 laptop.add(powerKey);
-interactive(powerKey, "⏻ Power on", () => boot("about"));
+interactive(powerKey, "⏻ Power on", () => boot("work"));
 const btnCap = pkRing; // pulses in the render loop
 
 // Speaker grilles either side of the keyboard
@@ -721,7 +721,7 @@ const screenCanvas = canvasTex(SCREEN_CW * SCREEN_PX, SCREEN_CH * SCREEN_PX, () 
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), new THREE.MeshBasicMaterial({ map: screenCanvas.tex, toneMapped: false }));
 screen.position.set(0, LID_H - 0.1 - SCREEN_H / 2, LID_T / 2 + 0.012);   // 0.1 top bezel; the rest is the chin
 lid.add(screen);
-interactive(screen, "Open my portfolio", () => boot("about"));
+interactive(screen, "Open my work", () => boot("work"));
 // Camera notch
 // (the camera notch is part of the screen image — drawn in drawScreen, identical to the Mac desktop's notch)
 
@@ -2060,7 +2060,7 @@ window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = 
   screenPos: (label) => { const o = hoverables.find((h) => h.userData.hover.label.includes(label)); if (!o) return null;
     const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera); return { x: (c.x + 1) / 2 * innerWidth, y: (1 - c.y) / 2 * innerHeight }; },
   offscreen: () => hoverables.filter((o) => { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera); return Math.abs(c.x) > 0.98 || Math.abs(c.y) > 0.98 || c.z > 1; }).map((o) => o.userData.hover.label) };
-const setHint = () => { $("#hint").textContent = STILL ? (TOUCH || innerWidth < 700 ? "Tap the laptop to open my portfolio" : "Click the laptop to open my portfolio · turn on graphics acceleration in your browser for the 3D desk") : TOUCH ? "Drag to look around · Tap the laptop to open" : innerWidth < 700 ? "Drag to look around · Click the laptop to open" : "Drag to look around · Click the laptop to open my portfolio"; };
+const setHint = () => { $("#hint").textContent = STILL ? (TOUCH || innerWidth < 700 ? "Tap the laptop to see my work" : "Click the laptop to see my work · turn on graphics acceleration in your browser for the 3D desk") : TOUCH ? "Drag to look around · Tap the laptop to open" : innerWidth < 700 ? "Drag to look around · Click the laptop to open" : "Drag to look around · Click the laptop to see my work"; };
 setHint(); addEventListener("resize", setHint);
 $("#coachText").textContent = TOUCH ? "Tap the laptop" : "Click the laptop";
 const deep = new URLSearchParams(location.search).get("open");
@@ -2137,6 +2137,6 @@ document.addEventListener("visibilitychange", () => {
 // Enter / Space boots the laptop (when nothing else on the page has focus)
 addEventListener("keydown", (e) => {
   if (entered && (e.key === "Enter" || e.key === " ") && !window.OS.isOpen() && (document.activeElement === document.body || !document.activeElement)) {
-    e.preventDefault(); boot("about");
+    e.preventDefault(); if (!e.repeat) boot("work");   // v249: a held key must not jump past the desk
   }
 });
