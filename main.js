@@ -73,10 +73,20 @@ try {
 setProgress(45, "assembling desk…");
 
 window.Sound = Sound;
+// v256: things sound like themselves, from where they stand in the picture. panOf: -1 left … 1 right of the view
+const _snd = new THREE.Vector3();
+const panOf = (o) => { o.getWorldPosition(_snd); const d = _snd.distanceTo(camera.position) || 1; return _snd.applyMatrix4(camera.matrixWorldInverse).x / d * 1.1; };
+const feel = (name, o) => { if (!Sound.touch(name, panOf(o))) Sound.click(); };
+setInterval(() => {   // the soundbar and the window, heard from where you are standing
+  if (!started || Sound.state !== "running" || document.hidden) return;
+  speaker.getWorldPosition(_snd); const far = _snd.distanceTo(camera.position); window.Music.place(panOf(speaker), Math.pow(HOME.dist * 1.55 / far, 0.8));
+  windowHit.getWorldPosition(_snd); const w = _snd.distanceTo(camera.position); Sound.outside(dayMix, panOf(windowHit), Math.max(0.7, Math.min(1.5, 34 / w)));
+}, 150);
 $("#soundBtn").classList.toggle("muted", Sound.muted);
 // Every real gesture re-tries until audio is actually running (phones may refuse the first one,
 // and iOS suspends audio when you switch apps — the next tap brings it back)
-const gestureUnlock = () => { if (Sound.state !== "running") Sound.unlock(); };
+const gestureUnlock = () => { if (!$("#loader").classList.contains("done")) return;   // v256: on the welcome page only the Enter buttons decide about sound
+  if (Sound.state !== "running") Sound.unlock(); };
 for (const ev of ["pointerup", "touchend", "click", "keydown"]) addEventListener(ev, gestureUnlock, true);
 $("#soundBtn").addEventListener("click", () => { if (!Sound.toggle()) setTimeout(() => Sound.click(), 60); });
 
@@ -848,7 +858,7 @@ S.projects.forEach((p, i) => {
   f.position.set(4.6 + Math.sin(i * 2.1) * 0.25, layer * 0.13, 4.55 - layer * 0.15);
   f.rotation.y = -0.1 + Math.sin(i * 1.7) * 0.06;
   projectFiles.add(f);
-  interactive(f, `My Projects · ${p.title}`, () => { Sound.click(); boot(p.case ? "case:" + p.case.slug : "work"); }, 0.12);
+  interactive(f, `My Projects · ${p.title}`, () => { feel("page", f); boot(p.case ? "case:" + p.case.slug : "work"); }, 0.12);
   if (p.case) f.userData.caseSlug = p.case.slug;   // hovering it starts downloading that case study
 });
 projectFiles.scale.setScalar(0.576);   // ≈18 × 13.5 cm "My Projects" folders
@@ -905,11 +915,12 @@ const plant = new THREE.Group();
 // the shapes of the plant, bottle, soundbar, astronaut, keyboard, column and peace lily come from Blender (tools/room-bake/props.py): see loadProps
 plant.position.set(-4.95, 0, -1.95); plant.scale.setScalar(0.9);
 scene.add(plant);
-interactive(plant, "My desk plant 🌱", () => { Sound.click(); wiggle(plant); });
+interactive(plant, "My desk plant 🌱", () => { feel("leaves", plant); wiggle(plant); });
 
 const bottle = new THREE.Group();
 bottle.position.set(-8.4, 0, 5.2);   // front-left corner (where the pencil stand was)
 scene.add(bottle);
+interactive(bottle, "Drink some water", () => { feel("bottle", bottle); wiggle(bottle); });
 
 
 
@@ -941,7 +952,7 @@ books.scale.setScalar(1.3);
 books.position.set(-6.9, 0.01, 2.1);
 books.rotation.y = 0.25;
 scene.add(books);
-interactive(books, "AI Lab: VR, AR and a game", () => { Sound.click(); boot("ai"); }, 0.1);   // v153: opens the AI Lab
+interactive(books, "AI Lab: VR, AR and a game", () => { feel("page", books); boot("ai"); }, 0.1);   // v153: opens the AI Lab
 
 
 // 6. Soundbar behind Shea (Sijo's black bar speaker, ≈40 × 7 × 7 cm): mesh front, four buttons on top, curved feet.
@@ -949,26 +960,24 @@ interactive(books, "AI Lab: VR, AR and a game", () => { Sound.click(); boot("ai"
 const speaker = new THREE.Group();
 speaker.position.set(6.15, 0, -2.75); speaker.rotation.y = 0;
 scene.add(speaker);
-// a small status light on the soundbar takes the colour of the mood
-const MOOD_LED = { "Desk lo-fi": 0xffb468, "Night-drive phonk": 0xb06cff, "Kerala evening": 0xffc94a, "Monsoon chai": 0x5fd3c4 };
+// a small status light on the soundbar: warm while the music plays
 const spkLed = mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ color: 0xffb468, toneMapped: false }));
 spkLed.position.set(2.7, 0.97, 0.745); speaker.add(spkLed);
 function syncMusicUI() {
   const on = window.Music && window.Music.playing;
-  spkLed.material.color.setHex(on ? MOOD_LED[window.Music.mood] || 0xffb468 : 0x2a2a2c);
+  spkLed.material.color.setHex(on ? 0xffb468 : 0x2a2a2c);
   redrawPhone();
 }
 window.Music && window.Music.onChange && window.Music.onChange(syncMusicUI);
-// Click the soundbar: music on (if it was off), otherwise the next mood. The mute button (top right) still silences everything.
-interactive(speaker, "Change the music ♪", () => {
-  if (Sound.muted) { Sound.setMuted(false); toastNP(window.Music.mood); return; }
-  if (!window.Music.playing) { Sound.setMuted(false); }
-  const m = window.Music.next(); setTimeout(() => Sound.click(), 40); toastNP(m);
+// Click the soundbar: music on or off. The sound button (top right) silences everything.
+interactive(speaker, "Music on or off ♪", () => {
+  if (window.Music.playing) { window.Music.toggle(); Sound.click(); toastNP("Music off"); return; }
+  Sound.setMuted(false); setTimeout(() => Sound.click(), 40); toastNP(window.Music.title);
 });
 let npTimer = 0;
 function toastNP(name) {
   const el = $("#nowPlaying"); if (!el) return;
-  el.querySelector("b").textContent = name; el.classList.add("on");
+  el.querySelector("span").hidden = name === "Music off"; el.querySelector("b").textContent = name; el.classList.add("on");
   clearTimeout(npTimer); npTimer = setTimeout(() => el.classList.remove("on"), 2600);
 }
 
@@ -1002,7 +1011,7 @@ function stepAstro(dt) {   // while it projects, the head tips back to aim at th
   const want = astroOn && dayMix > 0.5 ? -0.62 : 0;
   astroTilt += (want - astroTilt) * Math.min(1, dt * 2.5); astroHead.rotation.x = astroTilt;
 }
-interactive(astro, "Galaxy light ✦", () => { Sound.click(); astroOn = !astroOn; applyDay(dayMix); });
+interactive(astro, "Galaxy light ✦", () => { feel("switch", astro); astroOn = !astroOn; applyDay(dayMix); });
 
 /* ───────────────────────── Window corner on the right wall (from Sijo's photo) ─────────────────────────
    A window with the curtain drawn half open (sun by day, moon by night — click it), plants in the back-right corner;
@@ -1141,7 +1150,7 @@ const PRINTS_W = 16, PRINTS_H = PRINTS_W * 1160 / 2048;   // ≈80 × 45 cm, ten
   picture("assets/wall-prints.webp", (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat_.map = t; mat_.color.set(0xffffff); mat_.needsUpdate = true; }); }
 popArt.position.set(onLeft(13), FLOOR_Y + 34, 0.02);
 leftWall.add(popArt);
-interactive(popArt, "One Piece prints on my wall", () => { Sound.click(); wiggle(popArt); });
+interactive(popArt, "One Piece prints on my wall", () => { feel("page", popArt); wiggle(popArt); });
 
 
 
@@ -1269,7 +1278,7 @@ function stepDay(now) {
 // click target: the whole window and curtains
 const windowHit = new THREE.Mesh(new THREE.BoxGeometry(CUR_W + 1, ROD_Y - WIN_Y0 + 1, ROD_OUT + 0.6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
 windowHit.position.set(winC, (ROD_Y + WIN_Y0) / 2, (ROD_OUT + 0.6) / 2); corner.add(windowHit);
-interactive(windowHit, "Let the night in ☾", () => { Sound.click(); setNight(dayTarget === 0); });
+interactive(windowHit, "Let the night in ☾", () => { feel("curtain", windowHit); setNight(dayTarget === 0); if (dayTarget === 1) Sound.touch("lamp", panOf(lamp), 1.1); });
 setNight(true, true);   // every visit starts at night (Sijo's favourite look); click the curtains for morning
 
 
@@ -1400,7 +1409,7 @@ function typeOnScreen() {
   clearInterval(typeTimer);
   typeTimer = setInterval(() => {
     typed = msg.slice(0, typed.length + 1);
-    if (typed.length % 2) Sound.hover();
+    if (typed.length % 2 && !Sound.touch("key", panOf(lapKeys))) Sound.hover();
     if (typed === msg) { clearInterval(typeTimer); setTimeout(() => (screenMode = "idle"), 1800); }
   }, 70);
 }
@@ -1931,8 +1940,8 @@ if (!TOUCH) addEventListener("pointermove", (e) => { mouse.x = e.clientX / inner
 async function loadProps() {
   room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.tea, room3d.plant);
   for (const [k, home] of Object.entries({ bottle, deskplant: plant, speaker, astro, astrohead: astroHead, piano: keyboard, ped: pedestal, lily, books, phone, sw: switches, kb: cubby })) home.add(room3d[k]); room3d.plant.userData.sway = 1;
-  interactive(room3d.tea, "Chai, still hot", () => { Sound.click(); teaPuff = 1; }); interactive(room3d.plant, "The tall plant", () => { Sound.click(); plantKick = 1; });
-  chair.add(room3d.chairbase, room3d.chair); chair.position.set(17.4, FLOOR_Y, 15.2); chair.rotation.y = -0.7; chair.scale.setScalar(0.84); scene.add(chair); interactive(chair, "Take a seat", () => { Sound.click(); chairSpin += 7; });
+  interactive(room3d.tea, "Chai, still hot", () => { feel("cup", room3d.tea); teaPuff = 1; }); interactive(room3d.plant, "The tall plant", () => { feel("leaves", room3d.plant); plantKick = 1; });
+  chair.add(room3d.chairbase, room3d.chair); chair.position.set(17.4, FLOOR_Y, 15.2); chair.rotation.y = -0.7; chair.scale.setScalar(0.84); scene.add(chair); interactive(chair, "Take a seat", () => { feel("chair", chair); chairSpin += 7; });
   tea.visible = true; Look.cagePattern(renderer, cage, bulb.position.y);
   if (!SOFTWARE_GL && !TOUCH) near = Look.nearFocus(renderer, scene, room3d.plant);
 }
@@ -2077,7 +2086,7 @@ requestAnimationFrame(loop);
 // read-only status for automated checks (.claude/skills/site-qa) and debugging in the console: Desk.state()
 const pressed = (re) => { let o = null; scene.traverse((x) => { if (!o && x.userData.hover && re.test(x.userData.hover.label || "")) o = x; }); if (STILL) stillUntil = performance.now() + 2500; o?.userData.hover.onClick(); };
 const assist = {   // what the assistant may do in the room (assistant.js)
-  boot, night: () => dayTarget === 1, setNight: (n) => setNight(n), cat: () => petCat(), music: () => pressed(/music|soundbar|song|track|playing/i),
+  boot, night: () => dayTarget === 1, setNight: (n) => { Sound.touch("curtain", panOf(windowHit)); if (n) Sound.touch("lamp", panOf(lamp), 1.1); setNight(n); }, cat: () => petCat(), music: () => pressed(/music|soundbar|song|track|playing/i),
   wide: (on) => { if (booting || roomView === on) return; setRoomView(on); const v = on ? ROOM : HOME; moveCamera(v.pos, v.target, 1, 900); }
 };
 window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = wake = 1; dayMix = dayTarget; applyDay(dayMix); return; } arriving = performance.now() - s * 1000; stepArrival(performance.now()); arriving = 0; }, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, mid: ENV_MID, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
@@ -2158,7 +2167,6 @@ else {
   window.__deskReady = true;   // v166: the early welcome (os.js) hands over: its own clicks stop here
   setProgress(100); setTimeout(() => $("#loader").classList.add("awake"), Math.max(0, 1100 - performance.now()));   // the mascot wakes up and Enter takes the place of the bar
   $("#introGo").addEventListener("click", () => enter(false));       // v159: Enter is quiet again (visitors found the music distracting)
-  $("#introSound").addEventListener("click", () => enter(true));     // "Enter with sound"
   $("#introWork").addEventListener("click", () => { enter(false, "work"); setTimeout(() => boot("work"), 900); });   // straight to the projects
   $("#introGo").focus({ preventScroll: true });
   if (window.__pendingEnter) { const pe = window.__pendingEnter; window.__pendingEnter = null; enter(pe.sound); }   // v166: clicked Enter while the desk was loading

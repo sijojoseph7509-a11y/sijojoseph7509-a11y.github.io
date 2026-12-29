@@ -23,7 +23,7 @@ export const Sound = (() => {
   const clips = {}; let clipsLoading = null, lastMeow = "";
   function loadClips() {
     if (clipsLoading || !ctx) return;
-    clipsLoading = Promise.all(["meow-1", "meow-2", "meow-3", "meow-4", "purr"].map((n) =>
+    clipsLoading = Promise.all(["meow-1", "meow-2", "meow-3", "meow-4", "purr", "room-objects", "room-day", "room-night"].map((n) =>
       fetch(`assets/sound/${n}.m4a?v=${BUILD}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((a) => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then((b) => { clips[n] = b; }).catch(() => {})));
   }
@@ -35,6 +35,34 @@ export const Sound = (() => {
     if (fadeOut) { g.gain.setValueAtTime(vol, t + Math.max(fadeIn, d - fadeOut)); g.gain.linearRampToValueAtTime(0, t + d); }
     s.connect(g).connect(uiOut()); s.start(t); return true;
   }
+  // v256: the room. Real recordings by Joseph Sardin (BigSoundBank, CC0): birds and crickets outside the window, and the
+  // sound each thing on the desk makes when touched. OBJ: where each one sits in room-objects.m4a [start, length] in seconds.
+  const OBJ = { key1: [0.1, 0.19], key2: [0.44, 0.22], key3: [0.81, 0.18], key4: [1.14, 0.18], key5: [1.47, 0.2], key6: [1.82, 0.22], switch: [2.19, 0.26], lamp: [2.6, 0.24],
+    curtain: [2.99, 0.86], leaves: [4, 0.45], cup: [4.6, 0.41], page: [5.16, 0.48], bottle: [5.79, 0.41], chair: [6.35, 0.8] };
+  const LOUD = { key: 0.1, switch: 0.2, lamp: 0.2, curtain: 0.16, leaves: 0.1, cup: 0.2, page: 0.16, bottle: 0.2, chair: 0.14 };
+  let lastKey = 0;
+  function touch(name, pan = 0, delay = 0) {   // false when the recording is not there yet: the caller then plays the plain click
+    const b = clips["room-objects"]; if (!ok() || !b) return false;
+    let n = name; if (n === "key") { let k; do k = 1 + Math.floor(Math.random() * 6); while (k === lastKey); lastKey = k; n = "key" + k; }
+    const [at, len] = OBJ[n], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = LOUD[name] * (0.85 + Math.random() * 0.3);
+    s.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.7, Math.min(0.7, pan)); g.connect(p).connect(uiOut()); } else g.connect(uiOut());
+    s.start(ctx.currentTime + delay, at - 0.02, len + 0.06); return true;
+  }
+  const OUT = 0.18, air = {};   // OUT: birds and crickets, far under the music
+  let swell = 1, swellAt = 0;
+  function outside(night, pan = 0.5, loud = 1) {   // called a few times a second: night 0 = morning … 1 = night
+    if (!running()) return;
+    const t = ctx.currentTime; if (t > swellAt) { swellAt = t + 7 + Math.random() * 9; swell = 0.35 + Math.random() * 0.65; }   // they come and go, never a steady drone
+    for (const [n, k] of [["room-day", 1 - night], ["room-night", night]]) {
+      let a = air[n]; const v = ok() && !document.hidden ? OUT * k * k * swell * loud * (n === "room-night" ? 0.7 : 1) * Math.pow(window.Music.ducked, 1.5) : 0;
+      if (!a) { if (v < 1e-4 || !clips[n]) continue;
+        const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); s.buffer = clips[n]; s.loop = true; s.loopStart = 0.2; s.loopEnd = 43.2; g.gain.value = 0;
+        s.connect(g).connect(p).connect(ctx.destination); s.start(t, 0.2 + Math.random() * 40); a = air[n] = { s, g, p }; }
+      a.g.gain.setTargetAtTime(v, t, v < a.v ? 0.6 : 1.8); a.v = v; if (a.p.pan) a.p.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, pan)), t, 0.2);
+      if (v === 0 && a.g.gain.value < 1e-5) { try { a.s.stop(); } catch (_) {} delete air[n]; }
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && running()) for (const a of Object.values(air)) a.g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); });
   const ping = (freq, dur, vol, t = ctx.currentTime, type = "sine", attack = 0.003) => {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -72,7 +100,7 @@ export const Sound = (() => {
     if (running()) go(); else ctx.resume().then(go).catch(() => {});
   }
   return {
-    unlock,
+    unlock, touch, outside, get _air() { return Object.fromEntries(Object.entries(air).map(([k, a]) => [k, +a.g.gain.value.toFixed(4)])); },
     hover: () => { if (ok()) ping(2200, 0.03, 0.01); },
     click: () => { if (ok()) { ping(1300, 0.06, 0.045); ping(2600, 0.025, 0.012); slap(4200, 0.05, 0.012); } },   // a soft, glassy tap
     // a warm startup chord, softly rolled (F# major, like a Mac waking up)
@@ -115,7 +143,7 @@ export const Sound = (() => {
     setMuted(m) {
       muted = !!m;
       try { localStorage.setItem("muted", muted ? "1" : "0"); } catch (_) {}
-      if (muted) { window.Music.stop(); if (silentLoop) silentLoop.pause(); } else unlock();
+      if (muted) { window.Music.stop(); if (silentLoop) silentLoop.pause(); } else { window.Music.allow(); unlock(); }
       $("#soundBtn").classList.toggle("muted", muted);
       $("#soundBtn").setAttribute("aria-label", muted ? "Turn sound on" : "Mute sound");
       return muted;

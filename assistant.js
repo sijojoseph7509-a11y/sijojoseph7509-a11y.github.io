@@ -7,7 +7,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
   const count = (n) => { try { window.SJT && window.SJT.event("assistant-" + n); } catch (_) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp?v=255`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
+  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp?v=256`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
   const face = () => { const f = el("span", "as-face"), eyes = el("span", "mc-eyes"); eyes.append(el("i"), el("i")); f.append(img("as-open", "awake"), eyes, img("as-shut", "closed")); return f; };
 
   /* ── what it knows ── */
@@ -108,7 +108,7 @@
     if (what === "wide") { setTimeout(() => D.wide(true), wait); return ["Here's the whole room. Drag to look around.", [{ label: "Back to the desk", run: () => { D.wide(false); return "Back at the desk."; } }]]; }
     if (what === "ball") { setTimeout(() => D.wide(true), wait); return ["It's on the floor by the desk. Tap it, and keep tapping to keep it up.", [{ label: "Back to the desk", run: () => { D.wide(false); return "Back at the desk."; } }]]; }
     if (what === "cat") { setTimeout(D.cat, wait); return "She liked that."; }
-    if (what === "music") { setTimeout(D.music, wait); return ["That's the soundbar. If you can't hear anything, check the sound button at the top right.", [{ label: "Press it again", run: () => { D.music(); return "Done."; } }]]; }
+    if (what === "music") { setTimeout(D.music, wait); return ["That's the soundbar. It turns the music on and off.", [{ label: "Press it again", run: () => { D.music(); return "Done."; } }]]; }
   }
   function copyMail() {
     const ok = () => { count("copy-email"); say(["Copied: " + mail]); }, no = () => say(["Your browser wouldn't let me copy it. Here it is: " + mail]);
