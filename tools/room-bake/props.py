@@ -239,14 +239,12 @@ for k in range(4):
 torus('sw__plate', (1.14, 0, .16), .56, .035, 'z'); box('sw__dark', (.33 + .28, 0, .150), (.02, 1.4, .03), bev=.004)
 for x, y in ((.95, -.15), (1.33, -.15), (1.14, .22)): torus('sw__dark', (x, y, .155), .05, .035, 'z', 24, 8)
 for x in (-1.98, 1.98): ell('sw__rocker', (x, 0, .15), (.055, .055, .025), 20, 10)
-# an old keyboard in the cubby, and a small charger
+# an old keyboard in the cubby
 def key(k, c, w, d, h=.12): put(k, [(c[0] + sx * (w / 2 - i * .03), c[1] + i * h, c[2] + sz * (d / 2 - i * .028) - i * .008) for i in (0, 1) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], False)
 box('kb__body', (0, .11, 0), (4.6, .20, 1.72), bev=.06); box('kb__dark', (0, .205, 0), (4.36, .03, 1.48), bev=.01); u = 4.30 / 15
 for r, row in enumerate(((1,) * 13 + (2,), (1.5,) + (1,) * 12 + (1.5,), (1.75,) + (1,) * 11 + (2.25,), (2.25,) + (1,) * 10 + (2.75,), (1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25))):
     x = -2.15
     for i, w in enumerate(row): mod = w != 1 and w < 6; key('kb__accent' if (r, i) in ((0, 0), (2, 12)) else 'kb__mod' if mod else 'kb__key', (x + w * u / 2, .215, -.58 + r * .29), w * u - .025, .265); x += w * u
-box('kb__white', (3.0, .40, .4), (.8, .8, .8), (0, .35, 0), .15); box('kb__dark', turn((3.0, .40, .4), .35, (0, 0, .40)), (.26, .08, .02), (0, .35, 0), .008)
-tube('kb__white', [turn((3.0, .40, .4), .35, p) for p in ((0, 0, .40), (0, 0, .62), (.02, -.12, .84), (.1, -.33, 1.0), (.4, -.37, 1.05), (.75, -.37, .8), (.8, -.37, .3), (.72, -.37, -.6))], .035, .035, 8)
 # the phone: a metal band with round corners, black glass on top, buttons, the thin lines of the aerial
 def plate(k, w, l, rc, rings, smooth=True):   # rings: (inset, height), from the bottom to the top
     n, vs = 10, []

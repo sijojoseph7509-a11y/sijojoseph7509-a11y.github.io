@@ -852,12 +852,8 @@
     if (caseSlug) return show("work", true);   // back gesture inside a case study: return to the Work list
     if (!os.hidden) close(true);
   });
-  try { if (history.state && history.state.sjDesktop) {
-    // v251: the browser's Back from a case study returns to Work, where the visitor was; a reload starts at the desk as always
-    const u = new URL(location.href), back = performance.getEntriesByType("navigation")[0]?.type === "back_forward" && sessionStorage.getItem("sjToCase");
-    sessionStorage.removeItem("sjToCase"); if (back) { window.__backToWork = true; u.searchParams.set("open", "work"); }
-    history.replaceState(null, "", u);
-  } } catch (_) {}
+  // a reload starts at the desk as always; Back from a case study is handled before the first paint (back.js)
+  try { if (history.state && history.state.sjDesktop) { history.replaceState(null, "", location.href); sessionStorage.removeItem("sjToCase"); } } catch (_) {}
 
   function open(key = "about", closeCb, fromRect) {
     onClose = closeCb || (() => {});
@@ -937,14 +933,9 @@
 
   // v166: the welcome card is usable from the first paint. Enter clicked before the desk has loaded waits on the button
   // ("Loading the desk… 70%") and goes in the moment it is ready; most visitors read the card for a few seconds anyway.
-  // v249: the desk always comes first. "?open=work" goes straight to Work only when you come back from a case study ("All work");
-  // typed, saved or refreshed, it starts at the welcome card and the desk like any other visit.
-  (() => {
-    const u = new URL(location.href); if (u.searchParams.get("open") !== "work" || window.__backToWork) return;
-    let fromCase = false; try { const r = new URL(document.referrer); fromCase = r.origin === location.origin && r.pathname.startsWith("/work/"); } catch (_) {}
-    if (fromCase && performance.getEntriesByType("navigation")[0]?.type !== "reload") return;
-    u.searchParams.delete("open"); history.replaceState(history.state, "", u);
-  })();
+  // v249: the desk always comes first. "?open=work" goes straight to Work only when you come back from a case study (back.js has
+  // then already taken it out of the address); typed, saved or refreshed, it starts at the welcome card like any other visit.
+  (() => { const u = new URL(location.href); if (u.searchParams.get("open") === "work") { u.searchParams.delete("open"); history.replaceState(history.state, "", u); } })();
   (() => {
     if (new URLSearchParams(location.search).get("open")) return;   // a deep link skips the welcome
     const ld = document.getElementById("loader"), intro = document.getElementById("intro"), go = document.getElementById("introGo"), snd = document.getElementById("introSound");
@@ -987,6 +978,11 @@
   })();
   // v160: "Skip the desk, see my projects" works from the first second, before the 3D desk has loaded (on a slow laptop that can
   // take a while): it opens the portfolio straight away, and the desk finishes loading behind it (main.js sees __skippedDesk).
+  // v257: back from a case study: Work is there at once. Closed before the room behind it is ready, the loading card shows the rest.
+  if (window.__returning) {
+    const ld = document.getElementById("loader"); if (ld) ld.classList.add("done");
+    open("work", () => { document.documentElement.classList.remove("returning"); if (!(window.Desk && Desk.state && Desk.state().started) && ld) ld.classList.remove("done"); });
+  }
   const skip = document.getElementById("introWork");
   if (skip) skip.addEventListener("click", (e) => {
     if (window.Desk && Desk.state && Desk.state().started) return;   // the desk is ready: main.js flies into the laptop instead

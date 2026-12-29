@@ -161,7 +161,7 @@ const ROOM_SEE = V([
   [-13.75, 21.4, WALL_FACE], [-1.9, 21.4, WALL_FACE], [-13.75, 4.8, WALL_FACE],   // poster
   [12.6, 10.9, WALL_FACE], [12.6, 6.2, WALL_FACE],                                  // name + roles
   [-3.1, 0, 2.6], [3.1, 0, 2.6], [8.3, 5.2, 0.4], [8.3, 0, 2.8],                    // laptop, cat
-  [-8.6, 0, 5.4], [9.2, 0, 6.0],                                                     // front corners of the desk (mat labels, folders)
+  [-8.6, 0, 5.4], [9.2, 0, 6.0],                                                     // front corners of the desk (mat labels)
   [-4.5, -14.8, 7.7], [-4.5, -11.8, 6.2]                                             // the football on the floor at the front of the desk
 ]);
 const DESK_SEE = V([
@@ -330,7 +330,7 @@ const dummy = new THREE.Object3D();
 
 /* ───────────────────────── Interactivity registry ───────────────────────── */
 const hoverables = []; // { obj, label, onClick }
-// Hover feedback: the tooltip and pointer cursor, plus — for small things lying on the desk (folders, phone, sketchbook) —
+// Hover feedback: the tooltip and pointer cursor, plus — for small things lying on the desk (phone, sketchbook) —
 // a lift of a few mm, as if about to be picked up. Nothing scales any more: scaling pushed the laptop screen out of its
 // lid, the curtains into the wall and props into the desk.
 function interactive(obj, label, onClick, raise = 0) {
@@ -401,7 +401,7 @@ deskPart(CW - 1, 0.4, TABLE.d - 0.6, CXM, -5.2, TABLE.z - 0.2);                 
 deskPart(CW - 1, 0.4, TABLE.d - 0.6, CXM, -DESK_H + 0.9, TABLE.z - 0.2);         // bottom
 deskPart(CW, LEG_H, 0.2, CXM, LEG_Y, Z0 + 0.25);                                  // back of the cubby
 deskPart(TABLE.w - 1.2, 1.8, 0.25, TABLE.x, -1.4, Z0 + 0.35);                    // back rail
-// on the shelf: a keyboard and a small white charger, like in the photo
+// on the shelf: an old keyboard
 const shelfTop = -5.0;
 const cubby = new THREE.Group(); cubby.position.set(CXM - 0.6, shelfTop, TABLE.z + 1.4); cubby.rotation.y = 0.05; scene.add(cubby);   // shapes: tools/room-bake/props.py
 
@@ -814,57 +814,6 @@ function petCat() {
   }
 }
 
-// 2b. Project files — real A4 document folders (31 × 24 cm) in a loose stack at the front-right of the desk.
-// Each has a coloured index tab sticking out of the front edge at a different place, with the project's name on it,
-// so every project can be read and clicked; the top folder also carries a cover label.
-const FOLDER = { w: 6.2, d: 4.7, t: 0.06 };
-const folderColors = [0x9fb3a0, 0xd8c3a0, 0x8e9db3, 0xc9a28c, 0xb7b0c9];   // sage, kraft, slate, clay, lilac card
-const tabColors = ["#ffb21a", "#5ac8fa", "#ff6b5a", "#a3d977", "#c9a7ff"];
-const projectFiles = new THREE.Group(), PAPER = mat(0xf5f1e6, { roughness: 0.95 });
-const NF = S.projects.length;
-S.projects.forEach((p, i) => {
-  const f = new THREE.Group(), c = folderColors[i % folderColors.length], card = mat(c, { roughness: 0.82 });
-  card.bumpMap = Look.paper(3); card.bumpScale = 0.8;
-  // index tab on the front edge
-  const TAB_W = Math.min(1.9, (FOLDER.w - 0.5) / NF - 0.06);   // tabs share the edge without overlapping (4 projects since v88)
-  const tabX = -FOLDER.w / 2 + 0.25 + TAB_W / 2 + i * ((FOLDER.w - 0.5 - TAB_W) / Math.max(1, NF - 1));
-  const tabTex = canvasTex(512, 160, (g, w, h) => {
-    g.fillStyle = tabColors[i % tabColors.length]; g.beginPath(); g.roundRect(0, 0, w, h, 26); g.fill();
-    g.fillStyle = "#1b1a17"; g.font = `700 64px ${UI}`; g.textBaseline = "middle"; g.textAlign = "center";
-    const t = p.title.length > 14 ? p.title.slice(0, 13) + "…" : p.title;
-    let fs = 64; g.font = `700 ${fs}px ${UI}`; while (g.measureText(t).width > w - 40 && fs > 30) { fs -= 2; g.font = `700 ${fs}px ${UI}`; }
-    g.fillText(t, w / 2, h / 2 + 4);
-  });
-  const tab = new THREE.Mesh(new THREE.PlaneGeometry(TAB_W, TAB_W * 160 / 512), new THREE.MeshStandardMaterial({ map: tabTex.tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, roughness: 0.75 }));
-  tab.rotation.x = -Math.PI / 2; tab.position.set(tabX, 0.1085, FOLDER.d / 2 + 0.22);
-  const cut = (d, tabbed) => { const w2 = FOLDER.w / 2, q = 0.12, s = new THREE.Shape(), f0 = FOLDER.d / 2, b0 = f0 - d, tw = TAB_W / 2 + 0.03; s.moveTo(-w2 + q, -b0); s.lineTo(w2 - q, -b0); s.quadraticCurveTo(w2, -b0, w2, -b0 - q); s.lineTo(w2, -f0 + q); s.quadraticCurveTo(w2, -f0, w2 - q, -f0);
-    if (tabbed) { const y = -f0 - 0.52; s.lineTo(tabX + tw + 0.1, -f0); s.quadraticCurveTo(tabX + tw, -f0, tabX + tw, -f0 - 0.1); s.lineTo(tabX + tw, y + 0.1); s.quadraticCurveTo(tabX + tw, y, tabX + tw - 0.1, y); s.lineTo(tabX - tw + 0.1, y); s.quadraticCurveTo(tabX - tw, y, tabX - tw, y + 0.1); s.lineTo(tabX - tw, -f0 - 0.1); s.quadraticCurveTo(tabX - tw, -f0, tabX - tw - 0.1, -f0); }
-    s.lineTo(-w2 + q, -f0); s.quadraticCurveTo(-w2, -f0, -w2, -f0 + q); s.lineTo(-w2, -b0 - q); s.quadraticCurveTo(-w2, -b0, -w2 + q, -b0);
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 5 }); g.rotateX(-Math.PI / 2); return mesh(g, card); };
-  const back = cut(FOLDER.d, false), front = cut(FOLDER.d - 0.15, true), sheets = [0, 1, 2, 3].map((k) => { const s = rbox(FOLDER.w - 0.3, 0.012, FOLDER.d - 0.35, 0.004, PAPER, 1), n = Math.sin(i * 5.1 + k * 2.7); s.position.set(0.16 + n * 0.05, 0.036 + k * 0.0125, -0.1 - Math.abs(n) * 0.06); s.rotation.y = n * 0.014; return s; });
-  front.position.y = 0.083; back.position.y = 0.006;
-  const crease = rbox(0.02, 0.004, FOLDER.d - 0.3, 0.0015, card, 1); crease.position.set(-FOLDER.w / 2 + 0.22, 0.1085, 0.05);   // scored line beside the fold
-  // cover label (shows on the top folder)
-  const label = canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = "#fbf8f2"; g.fillRect(40, 60, 760, 330);
-    g.fillStyle = "#1b1a17"; g.font = `800 104px ${UI}`; g.textBaseline = "top"; g.fillText("My Projects", 80, 110);
-    g.font = `500 44px ${UI}`; g.fillStyle = "#6b665d"; g.fillText(S.projects.map((x) => x.title).join(" · ").slice(0, 34), 80, 250);
-  });
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshStandardMaterial({ map: label.tex, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
-  lab.rotation.x = -Math.PI / 2; lab.position.set(-0.9, 0.111, -0.4);
-  f.add(back, ...sheets, front, crease, tab, lab);
-  f.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  const layer = NF - 1 - i;   // first project on top
-  f.position.set(4.6 + Math.sin(i * 2.1) * 0.25, layer * 0.13, 4.55 - layer * 0.15);
-  f.rotation.y = -0.1 + Math.sin(i * 1.7) * 0.06;
-  projectFiles.add(f);
-  interactive(f, `My Projects · ${p.title}`, () => { feel("page", f); boot(p.case ? "case:" + p.case.slug : "work"); }, 0.12);
-  if (p.case) f.userData.caseSlug = p.case.slug;   // hovering it starts downloading that case study
-});
-projectFiles.scale.setScalar(0.576);   // ≈18 × 13.5 cm "My Projects" folders
-projectFiles.position.set(2.2, 0.02, 2.0);
-scene.add(projectFiles);
-
 // 2c. Smartphone face-up on the desk — real iPhone 15 size: 147.6 × 71.6 × 7.8 mm ≈ 2.95 × 1.43 × 0.16 units
 const PH = { w: 1.43, l: 2.95, t: 0.16 };
 const phone = new THREE.Group();
@@ -1181,7 +1130,6 @@ contact(-7.4, DESK_Y, -2.2, 3.2, 3.0, 0.45);             // galaxy light
 contact(-8.4, DESK_Y, 5.2, 1.8, 1.8, 0.45);             // bottle
 contact(-4.95, DESK_Y, -1.95, 2.4, 2.4, 0.4);             // plant
 contact(-6.9, DESK_Y, 2.1, 3.2, 2.4, 0.35, -0.25);       // sketchbook
-contact(4.85, DESK_Y, 4.6, 4.4, 3.4, 0.28, 0.1);         // folders
 const catShadow = contact(6.4, DESK_Y, 0.0, 5.0, 3.0, 0.3, 1.15);   // Shea (follows her around: stepCat)
 oldShade.push(contact(TABLE.x, FLOOR_Y + 0.03, TABLE.z, TABLE.w + 3, TABLE.d + 3, 0.5));   // the desk on the floor
 oldShade.push(contact(TABLE.x + ROOM_HALF - 3.4, FLOOR_Y + 0.03, WALL_Z + 3.2, 6.5, 6.5, 0.5));   // pedestal
@@ -1939,6 +1887,9 @@ const _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 };
 if (!TOUCH) addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = 1 - e.clientY / innerHeight * 2; mouse.at = performance.now(); }, { passive: true });
 async function loadProps() {
   room3d = Look.props(await loadGLB(MODEL.props)); scene.add(room3d.tea, room3d.plant);
+  // the keyboard's model also holds a small charger beside it; Sijo wanted it gone, so everything right of the keyboard is dropped
+  { const kb = room3d.kb, v = new THREE.Vector3(), inv = new THREE.Matrix4(); kb.updateMatrixWorld(true); inv.copy(kb.matrixWorld).invert(); const none = [];
+    kb.traverse((m) => { if (!m.isMesh || !m.geometry.index) return; const P = m.geometry.attributes.position, I = m.geometry.index.array, keep = []; for (let i = 0; i < I.length; i += 3) if (v.fromBufferAttribute(P, I[i]).applyMatrix4(m.matrixWorld).applyMatrix4(inv).x < 2.45) keep.push(I[i], I[i + 1], I[i + 2]); if (!keep.length) none.push(m); else if (keep.length < I.length) m.geometry.setIndex(keep); }); for (const m of none) m.removeFromParent(); }
   for (const [k, home] of Object.entries({ bottle, deskplant: plant, speaker, astro, astrohead: astroHead, piano: keyboard, ped: pedestal, lily, books, phone, sw: switches, kb: cubby })) home.add(room3d[k]); room3d.plant.userData.sway = 1;
   interactive(room3d.tea, "Chai, still hot", () => { feel("cup", room3d.tea); teaPuff = 1; }); interactive(room3d.plant, "The tall plant", () => { feel("leaves", room3d.plant); plantKick = 1; });
   chair.add(room3d.chairbase, room3d.chair); chair.position.set(17.4, FLOOR_Y, 15.2); chair.rotation.y = -0.7; chair.scale.setScalar(0.84); scene.add(chair); interactive(chair, "Take a seat", () => { feel("chair", chair); chairSpin += 7; });
@@ -2090,7 +2041,7 @@ const assist = {   // what the assistant may do in the room (assistant.js)
   wide: (on) => { if (booting || roomView === on) return; setRoomView(on); const v = on ? ROOM : HOME; moveCamera(v.pos, v.target, 1, 900); }
 };
 window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = wake = 1; dayMix = dayTarget; applyDay(dayMix); return; } arriving = performance.now() - s * 1000; stepArrival(performance.now()); arriving = 0; }, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, mid: ENV_MID, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
-  boxes: () => Object.fromEntries([["cat", cat], ["folders", projectFiles], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
+  boxes: () => Object.fromEntries([["cat", cat], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
   game: () => { if (!ball) return null; ball.getWorldPosition(_bw); _bs.copy(_bw).project(camera);
     const r = renderer.domElement.getBoundingClientRect(); _br.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BALL_R).add(_bw).project(camera);
     return { airborne, keepy, best: keepyBest, h: +(ball.position.y - ballY0).toFixed(2), vy: +ballVY.toFixed(3), x: r.left + (_bs.x + 1) / 2 * r.width, y: r.top + (1 - _bs.y) / 2 * r.height, r: Math.abs(_br.x - _bs.x) / 2 * r.width, onScreen: Math.abs(_bs.x) < 1 && Math.abs(_bs.y) < 1 }; },
