@@ -1004,7 +1004,7 @@
     const tick = () => {
       if (window.Desk && Desk.state && Desk.state().started) return;
       waited += 1;
-      if (failed || waited >= 25) {
+      if (failed || waited >= (window.__deskProgress >= 45 ? 90 : 25)) {   // v255: once the desk is being put together it is only slow, not broken
         $("#loader") && $("#loader").classList.add("done");
         window.__skippedDesk = true;   // v251: if the desk does arrive later, it opens behind the Mac instead of staying frozen
         if (os.hidden) { open("about", () => { if (!failed && !window.__no3D && !(window.Desk && Desk.state && Desk.state().started)) $("#loader")?.classList.remove("done"); }); toast("The 3D desk couldn't start here, so this is the simple version."); }

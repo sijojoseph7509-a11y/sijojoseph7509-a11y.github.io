@@ -28,7 +28,7 @@ let started = false;            // true once the desk is on screen and the rende
 const fading = [];              // models currently fading in (see reveal)
 const manager = new THREE.LoadingManager();
 let modelFrac = 0, deskBuilt = false;   // model progress only drives the bar once the desk itself is built
-manager.onProgress = (url, loaded, total) => { modelFrac = loaded / total; if (deskBuilt) setProgress(50 + modelFrac * 45, "loading models…"); };
+manager.onProgress = (url, loaded, total) => { modelFrac = loaded / total; if (deskBuilt) setProgress(50 + modelFrac * 40, "loading models…"); };
 const fetched = new Map();
 function fetchAsset(url) {   // one download per file; a failed download is forgotten so a retry fetches it again
   if (!fetched.has(url)) {
@@ -41,7 +41,10 @@ function fetchAsset(url) {   // one download per file; a failed download is forg
 // Release number (main.js is loaded as main.js?v=N): appended to every asset URL so a new release never shows
 // stale cached images/models (files keep their names when replaced).
 const BUILD = new URL(import.meta.url).searchParams.get("v") || "dev";
-const asset = (u) => `${u}?v=${BUILD}`;
+// v255: models and room pictures carry a number made from their own contents (tools/build.sh), so publishing a small change
+// no longer makes every visitor download the whole room again
+const ASSETS = typeof ASSET_V === "undefined" ? BUILD : ASSET_V;
+const asset = (u) => `${u}?v=${ASSETS}`;
 const MODEL = {
   shea: asset("models/cat/shea.glb"), coat: asset("models/cat/shea-fur.glb"), catDiffuse: asset("models/cat/cat_diffuse.webp"), catBump: asset("models/cat/cat_bump.webp"),
   props: asset("models/room/props.glb"),
@@ -1283,6 +1286,7 @@ let screenMode = "idle", typed = "", typeTimer = 0;
 // laptop wallpaper: Sijo's photo. WALL_FOCUS = which part of the photo to keep when cropping (0–1 across, 0–1 down)
 const WALL_FOCUS = [1, 0.3];   // v155: the amphitheatre photo, Sijo just left of centre; keep the right edge so he sits left of the window
 const wallImg = new Image();
+pictures.push(new Promise((r) => { wallImg.addEventListener("load", r); wallImg.addEventListener("error", r); }));
 modelFiles.then(() => { wallImg.src = asset("assets/wallpaper-sm.webp"); });   // v164: the laptop screen needs only 1400 px; the Mac desktop uses the 3840 px original
 // v145: the pulsing "Click to open" button is a small plane over the screen whose opacity pulses (nearly free), so the
 // 1600×1024 screen canvas is redrawn and re-uploaded only when something on it changes — re-uploading it 30×/s made the
@@ -1919,7 +1923,7 @@ async function loadBall() {
 
 
 deskBuilt = true;
-setProgress(50 + modelFrac * 45, "loading models…");
+setProgress(50 + modelFrac * 40, "loading models…");
 // Each model retries once (flaky networks), then is simply left out — never a broken stand-in.
 const attempt = (load) => load().catch((err) => { console.warn("Model failed, retrying:", err); return load(); });
 const _lk2 = new THREE.Vector3(), mouse = { x: 0, y: 0, ex: 0, ey: 0, at: 0 };
@@ -1977,13 +1981,14 @@ function buildShaders(screenOnly) {
 buildShaders();
 const models = Promise.allSettled([attempt(loadCat), attempt(loadBall), attempt(loadLight), attempt(loadProps)])
   .then((r) => r.forEach((x) => x.status === "rejected" && console.warn("Model could not be loaded:", x.reason)));
-// Don't hold the page hostage on a slow connection: after a few seconds the desk opens anyway
-// and any model still downloading appears as soon as it arrives.
-// (counted from when this script started, so a slow font download doesn't add to it)
-await Promise.race([models, new Promise((r) => setTimeout(r, Math.max(0, 4500 - (performance.now() - T0))))]);
+// v255: Enter waits for the whole room. It used to open after 4.5 s whatever had arrived, and on a slow connection that was an
+// empty, dark desk without the cat, plants or lamplight. The bar shows real progress and "Skip the desk" is there from the
+// first second. Only a download that hangs (a minute) is given up on.
+await Promise.race([models, new Promise((r) => setTimeout(r, Math.max(0, 60000 - (performance.now() - T0))))]);
 
 let picturesIn = false; const allPictures = Promise.all(pictures).then(() => { picturesIn = true; });
-await Promise.race([allPictures, new Promise((r) => setTimeout(r, 250))]);   // on a quick connection they are in already
+let nPic = 0; pictures.forEach((p) => p.then(() => { if (!started) setProgress(90 + 7 * ++nPic / pictures.length); }));
+await Promise.race([allPictures, new Promise((r) => setTimeout(r, 12000))]);   // the laptop's wallpaper, desk mat, window and prints
 
 /* ───────────────────────── Start ───────────────────────── */
 drawScreen(0);
