@@ -869,6 +869,7 @@
     opening = true; show(key); opening = false;
     fitScreen();
     zoomRect = fromRect && !reduced ? fromRect : null;
+    screen.style.opacity = ""; os.classList.toggle("zooming", !!zoomRect);   // v254: while it grows or shrinks, the room shows around it (it was a black surround)
     if (zoomRect) {
       os.style.animation = screen.style.animation = "none";
       screen.style.transition = os.style.transition = "none";
@@ -895,14 +896,14 @@
     body.querySelectorAll(".lab-media.playing").forEach((b) => b.replaceChildren());   // v160: the game stops with the Mac
     window.Music?.duck?.(1);   // v159: back at the desk: the music comes back up
     const finish = () => {
-      os.hidden = true; closing = false;
+      os.hidden = true; closing = false; os.classList.remove("zooming"); screen.style.opacity = "";
       screen.style.transition = os.style.transition = "none";
       screen.style.transform = ""; os.style.backgroundColor = ""; win.style.animationDelay = "";
       onClose();
     };
     if (!zoomRect) return finish();
-    closing = true; settled = false;
-    screen.style.transition = `transform ${ZOOM_MS - 80}ms cubic-bezier(0.4, 0, 0.2, 1)`;   // back into the laptop: ease in, soft landing
+    closing = true; settled = false; os.classList.add("zooming");
+    screen.style.transition = `transform ${ZOOM_MS - 80}ms cubic-bezier(0.4, 0, 0.2, 1), opacity ${ZOOM_MS - 260}ms ease-in-out 170ms`; screen.style.opacity = "0";   // back into the laptop: ease in, soft landing
     os.style.transition = `background-color ${ZOOM_MS - 80}ms ease`;
     screen.style.transform = toRect(zoomRect);
     os.style.backgroundColor = "rgba(0,0,0,0)";
@@ -911,7 +912,7 @@
 
   const setDark = (dark) => os.classList.toggle("dark", !!dark);
   // true while the desktop fully covers the 3D scene (the zoom-out/zoom-in animations still need it rendered)
-  screen.addEventListener("transitionend", (e) => { if (e.target === screen && e.propertyName === "transform" && !closing) settled = true; });
+  screen.addEventListener("transitionend", (e) => { if (e.target === screen && e.propertyName === "transform" && !closing) { settled = true; os.classList.remove("zooming"); } });
   const isCovering = () => !os.hidden && !closing && (settled || !zoomRect);
   // v206 text roll (after ondocollective.jp): a button's label rolls up and a copy rolls in from below on hover.
   // Only plain-text labels are wrapped; screen readers read the first copy only. Runs on every render via one observer.

@@ -1242,7 +1242,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .mascot { position: relative; width: min(350px, 76vw, 48vh); aspect-ratio: 650 / 651; --ex: 0; --ey: 0; transform-origin: 50% 92%; animation: mcNod 3.6s ease-in-out infinite; }
 .mascot img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mc-awake, .mc-closed, .mc-eyes { opacity: 0; }
-.mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp?v=253") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp?v=253") center / 100% 100% no-repeat; }
+.mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp?v=254") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp?v=254") center / 100% 100% no-repeat; }
 .mc-eyes i { position: absolute; top: 57.6%; left: 41.2%; width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0 13%, #17120f 17%); transform: translate(calc(var(--ex) * 62%), calc(var(--ey) * 22%)); }
 .mc-eyes i + i { left: 58.6%; }
 .awake .mascot { animation: mcWake .7s cubic-bezier(.3, 1.5, .5, 1) both; }
@@ -1287,7 +1287,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .assist[hidden], .assist [hidden] { display: none !important; }
 .as-face { position: relative; display: block; width: 100%; aspect-ratio: 650 / 651; --ex: 0; --ey: 0; }
 .as-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp?v=253"); mask-image: url("assets/mascot/a-eyes.webp?v=253"); } .as-face .as-shut { opacity: 0; }
+.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp?v=254"); mask-image: url("assets/mascot/a-eyes.webp?v=254"); } .as-face .as-shut { opacity: 0; }
 .assist.blink .as-shut { opacity: 1; } .assist.blink .mc-eyes { opacity: 0; }
 .as-btn { position: relative; display: block; width: 78px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 60%; transition: scale .35s var(--spring), rotate .35s var(--spring); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); -webkit-tap-highlight-color: transparent; }
 .as-btn:hover { scale: 1.08; rotate: -4deg; } .as-btn:active { scale: .95; }
@@ -1348,8 +1348,8 @@ body:has(.os:not([hidden])) .as-btn { width: 58px; } body:has(.os:not([hidden]))
 @media (max-width: 350px) { .dock .dock-item .name { font-size: 9.5px; } }
 
 /* v252: the welcome page stands in Sijo's sky photo (tall crop for phones); the flat blue only shows until it arrives */
-.loader, .loader.ready { background: #5b7898 url("assets/mascot/sky.webp?v=253") 50% 50% / cover no-repeat; }
-@media (max-aspect-ratio: 2/3) { .loader, .loader.ready { background-image: url("assets/mascot/sky-p.webp?v=253"); } }
+.loader, .loader.ready { background: #5b7898 url("assets/mascot/sky.webp?v=254") 50% 50% / cover no-repeat; }
+@media (max-aspect-ratio: 2/3) { .loader, .loader.ready { background-image: url("assets/mascot/sky-p.webp?v=254"); } }
 .loader .loader-pct, .loader.ready .intro-title, .loader.ready .intro-role, .loader.ready .intro-quiet, .loader .wl-work, .loader.ready .wl-work, .loader .wl-work:hover { color: #05080c; }
 @media (max-height: 520px) and (min-aspect-ratio: 1) { .loader, .loader.ready { background-position: 50% 100%; } }
 
@@ -1359,3 +1359,5 @@ body:has(.os:not([hidden])) .as-btn { width: 58px; } body:has(.os:not([hidden]))
   .loader.ready.done { clip-path: none; opacity: 0; transform: scale(1.22); }
 }
 .loader.ready.done .intro > *, .loader.ready.done .wl-work { opacity: 0 !important; animation: none; transition: opacity .2s linear; }   /* the words go first, so they never ghost over the room */
+.assist.as-wait { visibility: hidden; pointer-events: none; }
+.os.zooming { background-image: none; }

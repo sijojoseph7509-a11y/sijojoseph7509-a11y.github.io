@@ -1211,7 +1211,8 @@ const LOOK = {
 sun.position.copy(SUN_DIR).multiplyScalar(-45);                           // the key light now comes from the window
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 const mixC = (out, a, b, k) => out.copy(_c1.setHex(a)).lerp(_c2.setHex(b), k);
-let roomEnv = null; const ENV_GAIN = { day: 1.15, night: 1.1 };   // reflections of this room (Look.photographRoom), day and night
+let roomEnv = null; const ENV_GAIN = { day: 1.15, night: 1.1 }, ENV_MID = { day: 0.48, night: 1.5 };   // MID: both reflections meet at the same brightness halfway, where one is swapped for the other
+   // reflections of this room (Look.photographRoom), day and night
 const dustPts = Look.dust(TOUCH ? 90 : 200); scene.add(dustPts); if (reduced) dustPts.visible = false;
 let room3d = null, near = null;   // the furniture made in Blender (tools/room-bake/props.py), and the plant by the camera drawn out of focus
 const PLANT_AT = new THREE.Vector3(-13.6, -4, 10.6), tea = Look.steam(); tea.visible = false; tea.position.set(-4.92, 2.5, 1.75); scene.add(tea);
@@ -1233,7 +1234,7 @@ function applyDay(k) {
   rim.intensity = f(D.rim, N.rim); fill.intensity = f(0, 34);
   lampLight.intensity = f(D.lamp, N.lamp); glowSprite.material.opacity = f(D.glow, N.glow);
   renderer.toneMappingExposure = f(D.exp, N.exp);
-  if (roomEnv) { scene.environment = k > 0.5 ? roomEnv.night : roomEnv.day; scene.environmentIntensity = f(ENV_GAIN.day, ENV_GAIN.night); } else scene.environmentIntensity = f(1, 0.32);
+  if (roomEnv) { scene.environment = k > 0.5 ? roomEnv.night : roomEnv.day; scene.environmentIntensity = f(ENV_GAIN.day, ENV_GAIN.night) * (k > 0.5 ? 1 + (ENV_MID.night - 1) * (2 - 2 * k) : 1 + (ENV_MID.day - 1) * 2 * k); } else scene.environmentIntensity = f(1, 0.32);
   Look.light.uK.value = k; dustPts.material.uniforms.uK.value = k; halo.material.opacity = f(0.04, 0.2);
   glow.intensity = f(1.2, 3.2);   // the ambient light from the room itself dims at night too
   shaftMat.uniforms.uA.value = f(0.055, 0.03); mixC(shaftMat.uniforms.uC.value, D.shaftC, N.shaftC, k);
@@ -1448,7 +1449,7 @@ function boot(app) {
   Sound.boot();
   hideTooltip();
   $("#hint").style.opacity = 0;
-  coachDone();
+  coachDone(); const hello = $(".as-hello"); if (hello) hello.hidden = true;   // the assistant's bubble does not ride along
   if (STILL) { window.OS.open(app, () => { booting = false; $("#hint").style.opacity = ""; }, screenRect()); return; }   // v146: no flight on the still desk
   const screenWorld = new THREE.Vector3();
   screen.getWorldPosition(screenWorld);
@@ -2074,7 +2075,7 @@ const assist = {   // what the assistant may do in the room (assistant.js)
   boot, night: () => dayTarget === 1, setNight: (n) => setNight(n), cat: () => petCat(), music: () => pressed(/music|soundbar|song|track|playing/i),
   wide: (on) => { if (booting || roomView === on) return; setRoomView(on); const v = on ? ROOM : HOME; moveCamera(v.pos, v.target, 1, 900); }
 };
-window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = wake = 1; dayMix = dayTarget; applyDay(dayMix); return; } arriving = performance.now() - s * 1000; stepArrival(performance.now()); arriving = 0; }, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
+window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = wake = 1; dayMix = dayTarget; applyDay(dayMix); return; } arriving = performance.now() - s * 1000; stepArrival(performance.now()); arriving = 0; }, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, mid: ENV_MID, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
   boxes: () => Object.fromEntries([["cat", cat], ["folders", projectFiles], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
   game: () => { if (!ball) return null; ball.getWorldPosition(_bw); _bs.copy(_bw).project(camera);
     const r = renderer.domElement.getBoundingClientRect(); _br.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BALL_R).add(_bw).project(camera);
