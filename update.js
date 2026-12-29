@@ -1,5 +1,8 @@
 // Self-update: phones often reopen a saved copy of this page. If a newer version has been
 // published (version.json, never cached), load it. BUILD comes from this file's own ?v= (index.html).
+// v253: another website must not show this one inside its own page (copycat pages, click tricks). Sijo's own pages may.
+if (self !== top) { let mine = false; try { mine = top.location.host === location.host; } catch (_) {}
+  if (!mine) { document.documentElement.style.display = "none"; try { top.location = self.location.href; } catch (_) {} } }
 (() => {
   const BUILD = (document.currentScript && new URL(document.currentScript.src).searchParams.get("v")) || "";
   const check = () => fetch("version.json?t=" + Date.now(), { cache: "no-store" })

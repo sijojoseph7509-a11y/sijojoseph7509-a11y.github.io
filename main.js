@@ -1206,7 +1206,7 @@ const sunPatch = new THREE.Mesh(patchGeo, patchMat); sunPatch.renderOrder = 4; s
 // the look of each time of day
 const LOOK = {
   day:   { sun: 1.5, sunC: 0xfff0d6, hemi: 0.62, hemiG: 0x4a3a33, rim: 0.3, lamp: 28, glow: 0.55, exp: 1.02, shaft: 0.14, shaftC: 0xfff4e0, patch: 0.2, patchC: 0xffe2b8 },
-  night: { sun: 0.16, sunC: 0x7f96ff, hemi: 0.07, hemiG: 0x120f14, rim: 0.05, lamp: 105, glow: 1, exp: 0.98, shaft: 0.05, shaftC: 0x8fa8ff, patch: 0.1, patchC: 0x9db3ff }   // a real night: the warm pendant does the work, corners fall into shadow
+  night: { sun: 0.2, sunC: 0x7f96ff, hemi: 0.15, hemiG: 0x1c1614, rim: 0.1, lamp: 105, glow: 1, exp: 1.08, shaft: 0.05, shaftC: 0x8fa8ff, patch: 0.1, patchC: 0x9db3ff }   // a real night: the warm pendant does the work, corners fall into shadow
 };
 sun.position.copy(SUN_DIR).multiplyScalar(-45);                           // the key light now comes from the window
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
@@ -1225,7 +1225,7 @@ const PLANT_AT = new THREE.Vector3(-13.6, -4, 10.6), tea = Look.steam(); tea.vis
   const m = Look.baked(new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 3.2, roughness: 1, alphaTest: 0.4 }), "floor", { gain: 0.56 }), rug = new THREE.Mesh(new THREE.PlaneGeometry(27, 17), m);
   rug.rotation.x = -Math.PI / 2; rug.rotation.z = 0.035; rug.position.set(1.2, FLOOR_Y + 0.07, 13.6); rug.receiveShadow = true; rug.userData.noBake = true; scene.add(rug); }
 let dayMix = 0, dayTarget = 0;   // 0 = day, 1 = night
-let power = 1, wake = 1; const GAIN = { day: 1.45, night: 0.36 };   // how far the lamp has come on, and the laptop's screen (both 1 except while you arrive)
+let power = 1, wake = 1; const GAIN = { day: 1.45, night: 0.42 };   // how far the lamp has come on, and the laptop's screen (both 1 except while you arrive)
 function applyDay(k) {
   const D = LOOK.day, N = LOOK.night, f = (a, b) => a + (b - a) * k;
   sun.intensity = f(D.sun, N.sun); mixC(sun.color, D.sunC, N.sunC, k);
@@ -2074,7 +2074,7 @@ const assist = {   // what the assistant may do in the room (assistant.js)
   boot, night: () => dayTarget === 1, setNight: (n) => setNight(n), cat: () => petCat(), music: () => pressed(/music|soundbar|song|track|playing/i),
   wide: (on) => { if (booting || roomView === on) return; setRoomView(on); const v = on ? ROOM : HOME; moveCamera(v.pos, v.target, 1, 900); }
 };
-window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = wake = 1; applyDay(dayMix); return; } clicked = true; arriving = performance.now() - s * 1000; stepArrival(performance.now()); arriving = 0; }, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
+window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = wake = 1; dayMix = dayTarget; applyDay(dayMix); return; } arriving = performance.now() - s * 1000; stepArrival(performance.now()); arriving = 0; }, get scene() { return scene; }, get camera() { return camera; }, view: (c) => { window.__cam = c; }, look: { light: Look.light, env: ENV_GAIN, apply: () => applyDay(dayMix), LOOK }, astro: () => [astroHead.rotation.x, astroTilt, astroOn, dayMix], debugView: (pos, target) => { debugCam = true; camera.position.set(...pos); camera.lookAt(...target); camera.zoom = 1; camera.updateProjectionMatrix(); },
   boxes: () => Object.fromEntries([["cat", cat], ["folders", projectFiles], ["speaker", speaker], ["laptop", laptop], ["astro", astro], ["bottle", bottle], ["books", books], ["plant", plant], ["phone", phone]].filter(([, o]) => o).map(([k, o]) => { const b = new THREE.Box3().setFromObject(o); return [k, [b.min.x, b.min.z, b.max.x, b.max.z, b.max.y].map((v) => +v.toFixed(2))]; })),
   game: () => { if (!ball) return null; ball.getWorldPosition(_bw); _bs.copy(_bw).project(camera);
     const r = renderer.domElement.getBoundingClientRect(); _br.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BALL_R).add(_bw).project(camera);
@@ -2114,18 +2114,18 @@ function releaseTextureCopies() {
     t.userData.released = true; freed += w * h * 4; } });
   if (freed) console.info("Released " + Math.round(freed / 1048576) + " MB of texture copies");
 }
-// The lamp catches (two soft stutters, well under the three-a-second limit for flashing), warms up, then the screen wakes.
-const LAMP = [[0, 0], [0.62, 0], [0.66, 0.42], [0.76, 0.42], [0.82, 0.08], [1.0, 0.1], [1.06, 0.6], [1.5, 0.74], [2.9, 1]];
-let arriving = 0, clicked = false;
+// v253: the sky melts into a room that is already lit: early evening, easing into night as the camera comes down to the desk.
+// (Before, the room went black and the lamp stuttered on, which read as a glitch.)
+const DUSK = 0.56;   // stays above 0.5, where the reflections change from day to night
+let arriving = 0;
 function stepArrival(now) {
-  if (!arriving) return; const s = (now - arriving) / 1000; let i = 1; while (i < LAMP.length - 1 && s > LAMP[i][0]) i++;
-  const [a, va] = LAMP[i - 1], [b, vb] = LAMP[i], k = THREE.MathUtils.clamp((s - a) / (b - a), 0, 1);
-  power = va + (vb - va) * k; wake = THREE.MathUtils.smoothstep(s, 1.7, 2.5);
-  if (!clicked && s > 0.62) { clicked = true; Sound.click(); }
-  if (s >= 2.9) { arriving = 0; power = wake = 1; }
+  if (!arriving) return; const s = (now - arriving) / 1000, ease = THREE.MathUtils.smootherstep;
+  dayMix = dayTarget ? DUSK + (1 - DUSK) * ease(s, 0.5, 3.6) : 0;
+  power = 0.82 + 0.18 * ease(s, 0.3, 2.6); wake = 0.55 + 0.45 * ease(s, 0.5, 2.0);
+  if (s >= 3.6) { arriving = 0; power = wake = 1; dayMix = dayTarget; }
   applyDay(dayMix);
 }
-const settle = () => { if (arriving) { arriving = 0; power = wake = 1; applyDay(dayMix); } };   // anyone in a hurry gets the lit room at once
+const settle = () => { if (arriving) { arriving = 0; power = wake = 1; dayMix = dayTarget; applyDay(dayMix); } };   // anyone in a hurry gets the settled room at once
 function enter(withSound, app) {
   if (entered) return;
   entered = true;
@@ -2135,7 +2135,7 @@ function enter(withSound, app) {
   document.activeElement?.blur?.();
   if (STILL) { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update(); stillUntil = performance.now() + 400; }   // v146: no fly-in on the still desk
   else if (reduced || app || deep || roomView || document.hidden || window.__skippedDesk) moveCamera(HOME.pos, HOME.target, 1, 2200);   // v140
-  else { arriving = performance.now(); clicked = false; stepArrival(arriving); addEventListener("pointerdown", settle, { once: true }); addEventListener("keydown", settle, { once: true });
+  else { arriving = performance.now(); stepArrival(arriving); addEventListener("pointerdown", settle, { once: true }); addEventListener("keydown", settle, { once: true });
     bow = new THREE.Vector3(-0.05, -0.16, 0).multiplyScalar(camera.position.distanceTo(controls.target)); moveCamera(HOME.pos, HOME.target, 1, 3600); }
   setTimeout(releaseTextureCopies, 4000); setTimeout(releaseTextureCopies, 15000);   // v166: after the fly-in, and again once late models are in: from the blurred room view, glide in to the desk as the blur clears
   coachShow();

@@ -7,7 +7,7 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, touch = matchMedia("(pointer: coarse)").matches;
   const count = (n) => { try { window.SJT && window.SJT.event("assistant-" + n); } catch (_) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp?v=252`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
+  const img = (cls, n) => { const i = el("img", cls); i.src = `assets/mascot/a-${n}.webp?v=253`; i.alt = ""; i.width = 384; i.height = 385; i.draggable = false; return i; };
   const face = () => { const f = el("span", "as-face"), eyes = el("span", "mc-eyes"); eyes.append(el("i"), el("i")); f.append(img("as-open", "awake"), eyes, img("as-shut", "closed")); return f; };
 
   /* ── what it knows ── */
