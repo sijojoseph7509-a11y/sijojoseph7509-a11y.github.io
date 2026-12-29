@@ -1242,7 +1242,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .mascot { position: relative; width: min(350px, 76vw, 48vh); aspect-ratio: 650 / 651; --ex: 0; --ey: 0; transform-origin: 50% 92%; animation: mcNod 3.6s ease-in-out infinite; }
 .mascot img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mc-awake, .mc-closed, .mc-eyes { opacity: 0; }
-.mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp?v=257") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp?v=257") center / 100% 100% no-repeat; }
+.mc-eyes { position: absolute; inset: 0; -webkit-mask: url("assets/mascot/m-eyes.webp?v=258") center / 100% 100% no-repeat; mask: url("assets/mascot/m-eyes.webp?v=258") center / 100% 100% no-repeat; }
 .mc-eyes i { position: absolute; top: 57.6%; left: 41.2%; width: 6.4%; aspect-ratio: 1; margin: -3.2% 0 0 -3.2%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 0 13%, #17120f 17%); transform: translate(calc(var(--ex) * 62%), calc(var(--ey) * 22%)); }
 .mc-eyes i + i { left: 58.6%; }
 .awake .mascot { animation: mcWake .7s cubic-bezier(.3, 1.5, .5, 1) both; }
@@ -1287,7 +1287,7 @@ button.card .cover::before, button.card .cover::after { display: none; }   /* re
 .assist[hidden], .assist [hidden] { display: none !important; }
 .as-face { position: relative; display: block; width: 100%; aspect-ratio: 650 / 651; --ex: 0; --ey: 0; }
 .as-face img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp?v=257"); mask-image: url("assets/mascot/a-eyes.webp?v=257"); } .as-face .as-shut { opacity: 0; }
+.as-face .mc-eyes { opacity: 1; -webkit-mask-image: url("assets/mascot/a-eyes.webp?v=258"); mask-image: url("assets/mascot/a-eyes.webp?v=258"); } .as-face .as-shut { opacity: 0; }
 .assist.blink .as-shut { opacity: 1; } .assist.blink .mc-eyes { opacity: 0; }
 .as-btn { position: relative; display: block; width: 78px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 60%; transition: scale .35s var(--spring), rotate .35s var(--spring); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .45)); -webkit-tap-highlight-color: transparent; }
 .as-btn:hover { scale: 1.08; rotate: -4deg; } .as-btn:active { scale: .95; }
@@ -1348,8 +1348,8 @@ body:has(.os:not([hidden])) .as-btn { width: 58px; } body:has(.os:not([hidden]))
 @media (max-width: 350px) { .dock .dock-item .name { font-size: 9.5px; } }
 
 /* v252: the welcome page stands in Sijo's sky photo (tall crop for phones); the flat blue only shows until it arrives */
-.loader, .loader.ready { background: #5b7898 url("assets/mascot/sky.webp?v=257") 50% 50% / cover no-repeat; }
-@media (max-aspect-ratio: 2/3) { .loader, .loader.ready { background-image: url("assets/mascot/sky-p.webp?v=257"); } }
+.loader, .loader.ready { background: #5b7898 url("assets/mascot/sky.webp?v=258") 50% 50% / cover no-repeat; }
+@media (max-aspect-ratio: 2/3) { .loader, .loader.ready { background-image: url("assets/mascot/sky-p.webp?v=258"); } }
 .loader .loader-pct, .loader.ready .intro-title, .loader.ready .intro-role, .loader.ready .intro-quiet, .loader .wl-work, .loader.ready .wl-work, .loader .wl-work:hover { color: #05080c; }
 @media (max-height: 520px) and (min-aspect-ratio: 1) { .loader, .loader.ready { background-position: 50% 100%; } }
 
@@ -1364,3 +1364,49 @@ body:has(.os:not([hidden])) .as-btn { width: 58px; } body:has(.os:not([hidden]))
 
 /* v257: back from a case study: no loading screen, Work opens over a dark room */
 .returning .loader { display: none; }
+
+/* ───────── v258: the Mac, closer to the real thing ─────────
+   Two layers: what you read sits on a solid surface; only the controls around it (menu bar, sidebar, dock, menus) are glass. */
+.dock-item .app.pic, .sp-ico.pic, .ct-ico .app.pic { -webkit-mask: none; mask: none; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.app.pic::after, .app.pic::before, .sp-ico.pic::after, .sp-ico.pic::before { content: none !important; }
+.app.pic img, .sp-ico.pic img { grid-area: 1 / 1; width: 100%; height: 100%; display: block; }
+.dock-item, .dock-item .app.pic { filter: none; }
+.dock-item .app.pic img { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .28)) drop-shadow(0 5px 7px rgba(0, 0, 0, .26)); }
+.dock-item.running::after { background: rgba(255, 255, 255, .9); opacity: 1; }
+.dock-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 16px; }
+/* the rim is uneven, as on a thick bevel: bright at the top left, faint along the sides, bright again at the bottom right */
+.dock { position: absolute; }
+.dock::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .16) 28%, rgba(255, 255, 255, .08) 62%, rgba(255, 255, 255, .5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.os.dark .dock { background: linear-gradient(180deg, rgba(58, 58, 64, .34), rgba(28, 28, 32, .44)); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .35), inset 0 1px 6px rgba(255, 255, 255, .06), 0 22px 50px rgba(0, 0, 0, .38), 0 4px 12px rgba(0, 0, 0, .2); }
+.os.dark .dock .name { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+@media (hover: hover) { .dock.bend { -webkit-backdrop-filter: none; backdrop-filter: url(#dockGlass) saturate(150%) brightness(1.03); } }
+/* the window: the page itself is solid, the sidebar stays glass */
+.os.dark { --g-win: rgba(30, 30, 33, .5); --t2: #bcbcc2; }
+.os.dark .win-col { background: #1e1e21; }
+.os:not(.dark) .win-col { background: #fbfbfd; }
+.os.dark .win { box-shadow: 0 0 0 .5px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 1px 0 rgba(255, 255, 255, .22), 0 50px 100px rgba(0, 0, 0, .5), 0 14px 34px rgba(0, 0, 0, .3); }
+.win { backface-visibility: hidden; }
+.win.min.to-dock { animation: none; overflow: hidden; }
+/* one clear hint on the first screen: "Click the laptop". Dragging is found by hand; the plain version stays one Tab away */
+body:not(.still) .hint { display: none; }
+.skip:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.os ::selection { background: rgba(10, 132, 255, .45); }
+.win-body { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .26) transparent; } .os:not(.dark) .win-body { scrollbar-color: rgba(0, 0, 0, .25) transparent; }
+@media (prefers-reduced-transparency: reduce) { .os.dark .dock { background: #2a2a2e; } }
+
+/* the dock with a mouse: icons only, and the name in a small bubble above the one you point at. Touch screens keep the names, as they cannot point */
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .dock { padding: 8px 10px 12px; border-radius: 24px; gap: 4px; }
+  .dock .dock-item .name { position: absolute; left: 50%; bottom: calc(52px * var(--s) + 14px); margin: 0; max-width: none; padding: 6px 12px 7px; border-radius: 9px; overflow: visible;
+    font-size: 14px; font-weight: 500; line-height: 1.1; color: #1c1c1e; text-shadow: none; background: rgba(246, 246, 248, .94); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), inset 0 .5px 0 #fff, 0 6px 18px rgba(0, 0, 0, .26);
+    transform: translate(-50%, 4px); opacity: 0; }
+  .dock .dock-item .name::after { content: ""; position: absolute; left: 50%; top: 100%; width: 14px; height: 7px; margin-left: -7px; background: inherit; clip-path: path("M0 0C3 0 5 6 7 6C9 6 11 0 14 0Z"); }
+  .os.dark .dock .dock-item .name { color: #fff; background: rgba(66, 66, 72, .95); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), inset 0 .5px 0 rgba(255, 255, 255, .3), 0 6px 18px rgba(0, 0, 0, .38); }
+  .dock .dock-item:hover .name, .dock .dock-item:focus-visible .name { opacity: 1; transform: translate(-50%, 0); transition: opacity .08s ease-out, transform .16s cubic-bezier(.16, 1, .3, 1); }
+  .dock-item.running::after { top: 58px; }
+}
+.dock-item .app.pic img { filter: drop-shadow(0 .5px .5px rgba(0, 0, 0, .3)) drop-shadow(0 4px 6px rgba(0, 0, 0, .22)) drop-shadow(0 10px 14px rgba(0, 0, 0, .12)); }
+/* dock glass: clearer in the middle, a soft light from above, a thin bright edge */
+.os.dark .dock { background: linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .10) 45%, rgba(255, 255, 255, .13)); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .12), 0 24px 48px rgba(0, 0, 0, .34), 0 6px 14px rgba(0, 0, 0, .18); }

@@ -50,7 +50,9 @@
     behance: "linear-gradient(180deg,#2f7bff,#1361f0)",
     desk:    "linear-gradient(180deg,#5c5c61,#2c2c2e)"
   };
-  const appIcon = (k, cls = "app") => `<span class="${cls}" style="background:${GRAD[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k]}</svg></span>`;
+  // v258: the icons are small real objects, modelled and lit in Blender for this site (Design Portfolio/portfolio/mac-icons/icons.py).
+  const ICON_IMG = { about: 1, work: 1, skills: 1, ai: 1, resume: 1, contact: 1, desk: 1, linkedin: 1 };
+  const appIcon = (k, cls = "app") => ICON_IMG[k] ? `<span class="${cls} pic"><img src="assets/icons/${k}.webp?v=258" width="112" height="112" alt="" draggable="false"></span>` : `<span class="${cls}" style="background:${GRAD[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k]}</svg></span>`;
 
   // discipline glyphs (original line icons) and tool logos (icons.js: Simple Icons, CC0 data)
   const DISC = {
@@ -264,7 +266,9 @@
   })();
   screen.style.setProperty("--wallpaper", `url("${WALL}")`);
   screen.style.setProperty("--wall-lqip", 'url("data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAACwBgCdASowABsAPs1SoUunpKMhtVgIAPAZiUAWHYizeV3GuFYsfyRZPAJwOiHYfgTHm126vhM99UxNtR0kAAD+9ZeCWs8kDicBBNaZNRvKY/GEycEiS3U4wuiaKzBw+D/cVV1Sxb1Qaalnk/t40kF25w7bOKjuAdECzRGPKj4eedBA5KZskBHZ/d5dBs50sD7K23NYJ7UEFszfW8d9R6zWywnoNgluCc3iZsQETvbvKgAA")');
-  const warmWall = () => { if (warmWall.done) return; warmWall.done = true; const im = new Image(); im.fetchPriority = "low"; im.src = WALL; };
+  const warmWall = () => { if (warmWall.done) return; warmWall.done = true; const im = new Image(); im.fetchPriority = "low"; im.src = WALL;
+    // v258: the first cover on the Work page too, so it is there when the window opens instead of a flat blue card
+    if (!(navigator.connection && navigator.connection.saveData)) im.onload = () => { const a = new DOMParser().parseFromString(apps.work.html(), "text/html").querySelector(".work-card img"); if (!a) return; const c = new Image(); c.fetchPriority = "low"; for (const k of ["sizes", "srcset", "src"]) if (a.getAttribute(k)) c.setAttribute(k, a.getAttribute(k)); }; };
   (function waitDesk(t) { if (window.__deskReady || t > 6000) setTimeout(warmWall, 300); else setTimeout(() => waitDesk(t + 250), 250); })(0);
   let onClose = () => {}, current = "about";
   const sound = () => window.Sound && window.Sound.click();
@@ -281,6 +285,25 @@
     `<a class="dock-item ext" href="${esc(safeUrl(S.links.linkedin))}" target="_blank" rel="noopener" aria-label="LinkedIn">${appIcon("linkedin")}<span class="name">LinkedIn</span></a>` +
     (S.links.behance ? `<a class="dock-item ext" href="${esc(safeUrl(S.links.behance))}" target="_blank" rel="noopener" aria-label="Behance">${appIcon("behance")}<span class="name">Behance</span></a>` : "") +
     `<button class="dock-item" data-desk aria-label="Back to desk">${appIcon("desk")}<span class="name">Desk</span></button>`;
+
+  // v258: the dock's rim bends the wallpaper behind it, like thick glass (Chromium only; elsewhere the plain frosted dock stays).
+  // The map says, for every spot, how far to look sideways: nothing in the middle, more and more towards the rounded edge.
+  (() => {
+    const chromium = !!navigator.userAgentData && navigator.userAgentData.brands.some((b) => b.brand === "Chromium");
+    if (!chromium || matchMedia("(pointer: coarse), (prefers-reduced-transparency: reduce)").matches) return;
+    const NS = "http://www.w3.org/2000/svg", mk = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svg = mk("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute" }), f = mk("filter", { id: "dockGlass", "color-interpolation-filters": "sRGB", x: 0, y: 0, width: 1, height: 1 }), img = mk("feImage", { x: 0, y: 0, preserveAspectRatio: "none", result: "m" });
+    f.append(mk("feGaussianBlur", { in: "SourceGraphic", stdDeviation: 7, result: "b" }), img, mk("feDisplacementMap", { in: "b", in2: "m", scale: 74, xChannelSelector: "R", yChannelSelector: "G" })); svg.append(f); document.body.append(svg);
+    let lw = 0, lh = 0;
+    const draw = () => { const el = $("#dock"), w = el.offsetWidth, h = el.offsetHeight; if (!w || (w === lw && h === lh)) return; lw = w; lh = h;
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), d = g.createImageData(w, h), R = Math.min(30, h / 2), rim = 20;
+      for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+        const px = x + .5 - w / 2, py = y + .5 - h / 2, qx = Math.abs(px) - (w / 2 - R), qy = Math.abs(py) - (h / 2 - R), ox = Math.max(qx, 0), oy = Math.max(qy, 0), l = Math.hypot(ox, oy), depth = R - l - Math.min(Math.max(qx, qy), 0);   // how far inside the edge
+        let nx = 0, ny = 0; if (l > 0) { nx = ox / l * Math.sign(px); ny = oy / l * Math.sign(py); } else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+        const k = Math.pow(Math.max(0, 1 - Math.max(0, depth) / rim), 2.2) * .5; d.data[i] = 127.5 - nx * k * 255; d.data[i + 1] = 127.5 - ny * k * 255; d.data[i + 2] = 128; d.data[i + 3] = 255; }
+      g.putImageData(d, 0, 0); img.setAttribute("width", w); img.setAttribute("height", h); img.setAttribute("href", c.toDataURL()); el.classList.add("bend"); };
+    new ResizeObserver(() => { if (dockX === null) draw(); }).observe($("#dock")); $("#dock").addEventListener("mouseleave", () => setTimeout(() => { if (dockX === null) draw(); }, 500));
+  })();
 
   // Full screen: the dock slides up when the mouse reaches the bottom edge, and hides again when it leaves
   $(".dock-zone").addEventListener("mouseenter", () => screen.classList.add("dock-peek"));
@@ -357,7 +380,7 @@
     const k = list.findIndex((x) => x.case.slug === slug);
     if (k < 0) return show("work");
     const p = list[k], prev = list[(k - 1 + list.length) % list.length], next = list[(k + 1) % list.length];
-    if (p.case.page) { window.__toCase = true; try { sessionStorage.setItem("sjToCase", "1"); } catch (_) {} if (String(new URLSearchParams(location.search).get("open")).startsWith("case:")) location.replace(p.case.page); else location.href = p.case.page; return; }   // a case study with its own long-scroll web page (Altogether); a ?open= link is replaced so Back is not a loop
+    if (p.case.page) { window.__toCase = true; try { sessionStorage.setItem("sjToCase", "1"); sessionStorage.setItem("sjCard", slug); } catch (_) {} if (String(new URLSearchParams(location.search).get("open")).startsWith("case:")) location.replace(p.case.page); else location.href = p.case.page; return; }   // a case study with its own long-scroll web page (Altogether); a ?open= link is replaced so Back is not a loop
     try { const st = history.state || {}; if (st.sjCase) history.replaceState({ sjDesktop: 1, sjCase: slug }, ""); else history.pushState({ sjDesktop: 1, sjCase: slug }, ""); } catch (_) {}
     const entering = !caseSlug;
     caseSlug = slug; current = "work";
@@ -537,7 +560,14 @@
     if (caseSlug && canVT()) return viewTransition(() => showNow(key, fromHistory));
     showNow(key, fromHistory);
   }
+  // v258: back from a case study, you are at the card you left, not at the top of the page
+  function toCard(slug) {
+    const card = slug && body.querySelector(`.work-card[data-case="${CSS.escape(slug)}"]`); if (!card) return;
+    const put = () => { body.scrollTop += (card.getBoundingClientRect().top + card.getBoundingClientRect().height / 2) - (body.getBoundingClientRect().top + body.getBoundingClientRect().height / 2); };
+    put(); requestAnimationFrame(put); card.focus({ preventScroll: true });
+  }
   function showNow(key, fromHistory) {
+    const left = key === "work" ? caseSlug : null;
     body.querySelectorAll(".lab-media.playing").forEach(unloadGame);   // v160: leaving the AI Lab stops the game
     exitCase(fromHistory);
     if (!os.hidden || opening) window.Music?.duck?.(0.45);   // v159: in the Mac: quieter than at the desk
@@ -567,13 +597,13 @@
     const nk = Object.keys(apps)[Object.keys(apps).indexOf(current) + 1];   // scroll on past the end to reach the next section
     if (nk) body.insertAdjacentHTML("beforeend", `<p class="next-hint" data-next="${esc(nk)}"><span>Keep scrolling for ${esc(apps[nk].title)}</span><i></i></p>`);
     body.scrollTop = 0; win.classList.remove("scrolled");
-    win.hidden = false;
-    win.classList.remove("min", "closing");
+    win.hidden = false; if (left) toCard(left);
+    win.classList.remove("min", "closing", "to-dock");
     if (switching) {   // switching tabs: the window stays put, the new page settles in (no window pop)
       for (const el of [body, $("#winTitle")]) { el.classList.remove("swap-in"); void el.offsetWidth; el.classList.add("swap-in"); }
     } else {
       resetWindowPlacement();
-      win.style.animation = "none"; void win.offsetWidth; win.style.animation = "";
+      win.style.animation = "none"; void win.offsetWidth; if (opening || !dockMove(true)) win.style.animation = "";
     }
     document.querySelectorAll("[data-open]").forEach((b) => {
       const on = b.dataset.open === current;
@@ -606,7 +636,21 @@
     if (reducedMotion || !win.animate) return done();
     setTimeout(done, 200);
   };
-  const minimize = () => { if (win.hidden) return; win.classList.add("min"); setTimeout(() => { if (!win.classList.contains("min")) return; win.hidden = true; win.classList.remove("min"); }, 340); };
+  // v258: the window goes into its own dock icon and comes back out of it: it narrows first, then drops, so it reads as being drawn in
+  let genie = null;
+  const dockSpot = () => { const it = $(`.dock-item[data-open="${current}"] .app`), r = it && it.getBoundingClientRect(); return r && r.width ? r : null; };
+  function dockMove(out) {
+    const r = dockSpot(); if (!r || reducedMotion || !win.animate || innerWidth < 761) return null;
+    if (genie) genie.cancel(); win.style.animation = "none";
+    const own = new DOMMatrix(getComputedStyle(win).transform); win.style.transformOrigin = `${win.offsetWidth / 2 + own.m41}px ${win.offsetHeight / 2 + own.m42}px`;   // it shrinks around its own middle (the window is centred with a transform)
+    const w = win.getBoundingClientRect(), dx = r.left + r.width / 2 - (w.left + w.width / 2), dy = r.top + r.height / 2 - (w.top + w.height / 2), s = r.width / w.width, sy = r.height / w.height;
+    const full = { translate: "0px 0px", scale: "1 1", opacity: 1, borderRadius: "28px" }, mid = { translate: `${dx * .55}px ${dy * .42}px`, scale: `${.34 + s * .5} ${.62}`, opacity: 1, borderRadius: "60px", offset: out ? .46 : .54 }, small = { translate: `${dx}px ${dy}px`, scale: `${s} ${sy}`, opacity: .0, borderRadius: "120px" };
+    genie = win.animate(out ? [{ ...small, opacity: .2, easing: "cubic-bezier(.2,.6,.4,1)" }, { ...mid, easing: "cubic-bezier(.16,1,.3,1)" }, full] : [{ ...full, easing: "cubic-bezier(.5,0,.8,.5)" }, { ...mid, easing: "cubic-bezier(.3,.3,.4,1)" }, { ...small, opacity: .15 }], { duration: out ? 520 : 440 });
+    const mine = genie; genie.onfinish = genie.oncancel = () => { if (genie === mine) { genie = null; win.style.transformOrigin = ""; } }; return genie;
+  }
+  const minimize = () => { if (win.hidden || win.classList.contains("min")) return;
+    const g = dockMove(false), done = () => { if (!win.classList.contains("min")) return; win.hidden = true; win.classList.remove("min", "to-dock"); };
+    win.classList.add("min"); if (g) { win.classList.add("to-dock"); setTimeout(done, 430); } else setTimeout(done, 340); };
   const zoom = () => { resetWindowPlacement(); win.classList.toggle("max"); };
 
   os.addEventListener("click", (e) => {
@@ -872,14 +916,15 @@
       screen.style.transformOrigin = "0 0";
       screen.style.transform = toRect(zoomRect);
       os.style.backgroundColor = "rgba(0,0,0,0)";
-      win.style.animationDelay = "0.18s";                       // the window pops in just after the screen settles
+      win.style.animationDelay = "0.18s"; win.style.animationFillMode = "backwards";   // v258: unseen until its turn (it flashed up, vanished and came back)
+                           // the window pops in just after the screen settles
       void screen.offsetWidth;
       screen.style.transition = `transform ${ZOOM_MS}ms ${ZOOM_EASE}, border-radius ${ZOOM_MS}ms ${ZOOM_EASE}`;
       os.style.transition = `background-color ${ZOOM_MS}ms ${ZOOM_EASE}`;
       screen.style.transform = "none";
       os.style.backgroundColor = "";
     } else {
-      os.style.animation = ""; screen.style.transform = ""; win.style.animationDelay = "";
+      os.style.animation = ""; screen.style.transform = ""; win.style.animationDelay = win.style.animationFillMode = "";
       screen.style.animation = "none"; void os.offsetWidth; screen.style.animation = "";
     }
   }
@@ -894,7 +939,7 @@
     const finish = () => {
       os.hidden = true; closing = false; os.classList.remove("zooming"); screen.style.opacity = "";
       screen.style.transition = os.style.transition = "none";
-      screen.style.transform = ""; os.style.backgroundColor = ""; win.style.animationDelay = "";
+      screen.style.transform = ""; os.style.backgroundColor = ""; win.style.animationDelay = win.style.animationFillMode = "";
       onClose();
     };
     if (!zoomRect) return finish();
@@ -982,6 +1027,7 @@
   if (window.__returning) {
     const ld = document.getElementById("loader"); if (ld) ld.classList.add("done");
     open("work", () => { document.documentElement.classList.remove("returning"); if (!(window.Desk && Desk.state && Desk.state().started) && ld) ld.classList.remove("done"); });
+    try { const slug = sessionStorage.getItem("sjCard"); sessionStorage.removeItem("sjCard"); toCard(slug); } catch (_) {}   // the card that was opened is in view again
   }
   const skip = document.getElementById("introWork");
   if (skip) skip.addEventListener("click", (e) => {

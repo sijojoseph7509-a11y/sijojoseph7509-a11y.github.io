@@ -567,14 +567,25 @@ const poster = canvasTex(POSTER_PX, Math.round(POSTER_PX * 1754 / 1240), (g, w, 
 });
 const posterGroup = new THREE.Group(); posterGroup.userData.noBake = true;   // it wears the wall's own light
 const POSTER = { w: 11.88, h: 16.82 };   // A1: 594 × 841 mm (1 unit ≈ 5 cm)
-const paperGeo = new THREE.PlaneGeometry(POSTER.w, POSTER.h, 24, 34);
-{ const p = paperGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const u = Math.abs(x) / (POSTER.w / 2), v = -y / (POSTER.h / 2); p.setZ(i, 0.05 + 0.05 * Math.pow(u, 3) + 0.045 * Math.sin(y * 0.62 + 0.4) * u + 0.42 * Math.pow(Math.max(0, v), 9) * Math.pow(u, 3)); } paperGeo.computeVertexNormals(); }
-const paper = new THREE.Mesh(paperGeo, Look.baked(new THREE.MeshStandardMaterial({ map: poster.tex, roughness: 0.62, bumpMap: Look.paper(31, true), bumpScale: 2.2 }), "back"));
+// v258: a sheet that was rolled up once: it bellies off the wall between the tapes, its bottom corners lift, and the light falls differently on every bend
+const paperGeo = new THREE.PlaneGeometry(POSTER.w, POSTER.h, 60, 84);
+{ const p = paperGeo.attributes.position, c = new Float32Array(p.count * 3), L = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (POSTER.w / 2), y = p.getY(i) / (POSTER.h / 2), u = Math.abs(x), low = Math.max(0, (-y + (x > 0 ? u : u * .8) - 1.42) / .58), side = Math.pow(u, 6);
+    p.setZ(i, .07 + .10 * (1 - y * y) * (1 - x * x * .6) + .05 * Math.sin(y * 5.2 + x * 1.1) * (.35 + side) + .05 * side * (1 - Math.max(0, y)) + (x > 0 ? 1.0 : .75) * low * low); }
+  paperGeo.computeVertexNormals(); const n = paperGeo.attributes.normal;
+  for (let i = 0; i < p.count; i++) { L.set(8.2 - p.getX(i), .4 - p.getY(i), 4.2).normalize(); const flat = L.z, d = n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z, k = Math.min(1.16, Math.max(.5, 1 + (d - flat) * .95)); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k; }
+  paperGeo.setAttribute("color", new THREE.BufferAttribute(c, 3)); }
+{ // the shadow it throws on the wall: thin where it is taped, wide and soft under the lifted corners, longer on the side away from the lamp
+  const W = 460, H = 585, t = canvasTex(W, H, (g) => { g.clearRect(0, 0, W, H); const sx = 300 / POSTER.w, px = 80, py = 50, w = 300, h = POSTER.h * sx;
+    for (const [dx, dy, blur, a] of [[-2, 2, 5, .55], [-6, 6, 16, .4]]) { g.save(); g.shadowColor = `rgba(20,8,2,${a})`; g.shadowBlur = blur; g.shadowOffsetX = dx + 2000; g.shadowOffsetY = dy; g.fillStyle = "#000"; g.fillRect(px - 2000, py, w, h); g.restore(); }
+    for (const [x, y, r] of [[px + 6, py + h - 4, 46], [px + w - 10, py + h - 2, 52]]) { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, "rgba(20,8,2,.5)"); rg.addColorStop(1, "rgba(20,8,2,0)"); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); } }).tex, k = POSTER.w / 300;
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(W * k, H * k), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); sh.position.set((W / 2 - 230) * k, -(H / 2 - 50 - POSTER.h / k / 2) * k, .015); posterGroup.add(sh); }
+const paper = new THREE.Mesh(paperGeo, Look.baked(new THREE.MeshStandardMaterial({ map: poster.tex, vertexColors: true, color: 0xf3eee4, roughness: 0.7, bumpMap: Look.paper(31, true), bumpScale: 3.4 }), "back"));
 paper.castShadow = paper.receiveShadow = true;
 posterGroup.add(paper);
 for (const [tx, ty] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {   // bits of clear tape at the corners
   const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.22), new THREE.MeshStandardMaterial({ color: 0xf6ecd2, transparent: true, opacity: 0.5, roughness: 0.35 }));
-  tape.position.set(tx * (POSTER.w / 2 - 0.1), ty * (POSTER.h / 2 - 0.08), ty > 0 ? 0.15 : 0.55); tape.visible = ty > 0; tape.rotation.z = tx * ty * 0.6;
+  tape.position.set(tx * (POSTER.w / 2 - 0.1), ty * (POSTER.h / 2 - 0.08), ty > 0 ? 0.17 : 0.55); tape.visible = ty > 0; tape.rotation.z = tx * ty * 0.6;
   posterGroup.add(tape);
 }
 posterGroup.position.set(-7.8, 13.1, WALL_Z + 0.03);   // bottom edge sits just above the MacBook screen line
@@ -1118,12 +1129,15 @@ interactive(popArt, "One Piece prints on my wall", () => { feel("page", popArt);
 }
 
 /* ───────────────────────── Contact shadows: the soft dark rim real objects leave where they touch a surface ───────────────────────── */
-const contactTex = canvasTex(128, 128, (g, w, h) => { const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(0.55, "rgba(0,0,0,.6)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, w, h); }).tex;
+const contactTex = canvasTex(128, 128, (g, w, h) => { const rg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); for (const [q, v] of [[0, 1], [.4, .92], [.58, .6], [.74, .26], [.88, .07], [1, 0]]) rg.addColorStop(q, `rgba(0,0,0,${v})`); g.fillStyle = rg; g.fillRect(0, 0, w, h); }).tex;
 function contact(x, y, z, w, d, opacity, rot = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: contactTex, color: 0x000000, transparent: true, opacity, depthWrite: false }));
   m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, y, z); m.renderOrder = 1; scene.add(m); return m;
 }
 const DESK_Y = 0.015;
+{ // v258: a desk that is used: dust that settles where nobody wipes, the ring of a glass, hairline scratches, a front edge rubbed pale by sleeves
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(TABLE.w - .1, TABLE.d - .1), Look.baked(new THREE.MeshStandardMaterial({ map: Look.deskWear(TOUCH ? 1024 : 2048), transparent: true, depthWrite: false, roughness: 1 }), "desk", { keep: 1, gain: 0.5 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(TABLE.x, .008, TABLE.z); m.receiveShadow = true; m.raycast = () => {}; scene.add(m); }
 contact(-1.0, DESK_Y, -0.25, 7.6, 5.6, 0.42, 0.08);      // laptop
 contact(6.15, DESK_Y, -2.75, 7.8, 2.5, 0.5);             // speaker
 contact(-7.4, DESK_Y, -2.2, 3.2, 3.0, 0.45);             // galaxy light
@@ -1262,6 +1276,7 @@ screenBtn.visible = false; screen.add(screenBtn);
 function placeScreenBtn(x, y) { screenBtn.position.set((x / SCREEN_CW - 0.5) * SCREEN_W, (0.5 - (y + 17) / SCREEN_CH) * SCREEN_H, 0.002); screenBtn.visible = true; }
 let screenSig = "";
 document.fonts?.ready.then(() => { screenSig = ""; drawScreenBtn(); });
+const DOCK_PICS = ["about", "work", "ai", "skills", "contact"].map((k) => { const im = new Image(); im.onload = () => { screenSig = ""; }; im.src = `assets/icons/${k}.webp?v=258`; return im; });
 const DOCK_COLORS = [["#64d2ff", "#0a84ff"], ["#ffd60a", "#ff9f0a"], ["#bf5af2", "#5e5ce6"], ["#8e8e93", "#48484a"], ["#30d158", "#00a86b"]];
 function drawScreen(t) {
   const g = screenCanvas.g, W = SCREEN_CW, H = SCREEN_CH;
@@ -1308,7 +1323,7 @@ function drawScreen(t) {
   const n = DOCK_COLORS.length, ds = 38, dg = 8, dw = n * ds + (n - 1) * dg + 22, dx = (W - dw) / 2, dy = H - 58;
   glass(dx, dy, dw, 52, 18, dark ? "rgba(40,40,46,0.55)" : "rgba(255,255,255,0.32)");
   DOCK_COLORS.forEach(([a, b], i) => {
-    const x = dx + 11 + i * (ds + dg), y = dy + 7;
+    const x = dx + 11 + i * (ds + dg), y = dy + 7, pic = DOCK_PICS[i]; if (pic.complete && pic.naturalWidth) { g.imageSmoothingQuality = "high"; g.drawImage(pic, x, y, ds, ds); return; }
     const lg = g.createLinearGradient(x, y, x, y + ds); lg.addColorStop(0, a); lg.addColorStop(1, b);
     g.fillStyle = lg; rr(g, x, y, ds, ds, 10); g.fill();
     const sh = g.createLinearGradient(x, y, x + ds, y + ds); sh.addColorStop(0, "rgba(255,255,255,0.45)"); sh.addColorStop(0.45, "rgba(255,255,255,0)");
@@ -2060,7 +2075,7 @@ window.Desk = { assist, arrive: (s) => { arriving = 0; if (s == null) { power = 
     const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera); return { x: (c.x + 1) / 2 * innerWidth, y: (1 - c.y) / 2 * innerHeight }; },
   offscreen: () => hoverables.filter((o) => { const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera); return Math.abs(c.x) > 0.98 || Math.abs(c.y) > 0.98 || c.z > 1; }).map((o) => o.userData.hover.label) };
 const setHint = () => { $("#hint").textContent = STILL ? (TOUCH || innerWidth < 700 ? "Tap the laptop to see my work" : "Click the laptop to see my work · turn on graphics acceleration in your browser for the 3D desk") : TOUCH ? "Drag to look around · Tap the laptop to open" : innerWidth < 700 ? "Drag to look around · Click the laptop to open" : "Drag to look around · Click the laptop to see my work"; };
-setHint(); addEventListener("resize", setHint);
+setHint(); addEventListener("resize", setHint); document.body.classList.toggle("still", !!STILL);
 $("#coachText").textContent = TOUCH ? "Tap the laptop" : "Click the laptop";
 const deep = new URLSearchParams(location.search).get("open");
 let entered = false;

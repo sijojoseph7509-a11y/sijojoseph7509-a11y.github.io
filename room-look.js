@@ -28,6 +28,8 @@ export function baked(m, area, { keep = 0, gain = 1, box = false } = {}) {
         vec3 lit = mix(d * d * uGain.x, n * n * uGain.y, uK) * 6.0 * uOwn * material.diffuseColor;
         { vec3 cd = vRoom - uLamp; float cs = cos(uSpin), sn = sin(uSpin); cd = vec3(cd.x * cs - cd.z * sn, cd.y, cd.x * sn + cd.z * cs); float cg = textureLod(uCage, vec3(-cd.x, cd.yz), 1.6).r;
           lit *= 1.0 - uCageOn * uK * (1.0 - cg) * .62 * smoothstep(30.0, 9.0, length(cd)); }   // the woven lamp's shadow
+        // v258: at night the lamp's pool is warm in the middle and gives out towards the corners
+        { float far = smoothstep(9.0, 36.0, length(vRoom - uLamp)); lit *= mix(vec3(1.0), mix(vec3(1.05, 1.03, 1.0), vec3(.70, .60, .52), far), uK); }
         // the grain of the plaster, lit from the side by the lamp at night and by the window by day
         vec3 from = normalize(mix(vec3(24.0, 14.0, 9.0), vec3(0.4, 13.5, 1.5), uK) - vRoom), nL = normalize((viewMatrix * vec4(from, 0.0)).xyz);
         lit *= clamp(1.0 + (dot(normal, nL) - dot(nonPerturbedNormal, nL)) * 1.1, 0.55, 1.5);
@@ -69,6 +71,17 @@ export function woodTextures(turn) {   // black-brown oak laminate: long grain, 
     g.lineCap = "round"; for (let i = 0; i < 46; i++) { const x = R() * w, y = R() * h, a = R() * 6.3, l = 8 + R() * 70; g.strokeStyle = `rgba(225,225,225,${.12 + R() * .3})`; g.lineWidth = .6 + R(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
   const all = [map, rough]; if (turn) for (const t of all) { t.center.set(.5, .5); t.rotation = Math.PI / 2; }
   return { map, rough };
+}
+export function deskWear(W) {   // laid over the desk top; x runs left to right, y from the wall to the front edge
+  const H = W >> 1, R = seeded(77), t = canvas(W, H, (g) => { const u = W / 19;
+    const busy = (x, y) => Math.min(1, Math.max(0, (Math.min(Math.abs(x - W * .44) / (W * .3), 1) * .75 + (1 - y / H) * .6) - .15));   // hands and sleeves keep the middle and the front clean
+    for (let i = 0; i < W * 9; i++) { const x = R() * W, y = R() * H; if (R() > busy(x, y) * .95) continue; const s = .5 + R() * R() * 1.9; g.fillStyle = `rgba(226,212,192,${.10 + R() * .34})`; g.fillRect(x, y, s * W / 2048, s * W / 2048); }
+    g.lineCap = "round"; for (let i = 0; i < 70; i++) { const x = R() * W, y = R() * H; if (R() > busy(x, y)) continue; const a = R() * 6.3, l = u * (.05 + R() * .2); g.strokeStyle = `rgba(230,216,196,${.16 + R() * .3})`; g.lineWidth = .8 * W / 2048; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + .9) * l * 1.4, y + Math.sin(a + .9) * l * 1.4); g.stroke(); }   // lint
+    for (const [x, y] of [[.80, .1], [.95, .2], [.97, .55]]) { const r = u * 3, rg = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, r); rg.addColorStop(0, "rgba(214,198,176,.13)"); rg.addColorStop(1, "rgba(214,198,176,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H); }
+    g.save(); g.translate(W * .885, H * .60); for (let i = 0; i < 220; i++) { const a = R() * 6.283, k = .5 + .5 * Math.sin(a * 1.5 + 1); g.lineWidth = u * (.01 + R() * .05); g.strokeStyle = `rgba(222,204,180,${.09 * k * R()})`; g.beginPath(); g.arc((R() - .5) * u * .03, 0, u * (.6 + R() * .035), a, a + .2 + R() * .5); g.stroke(); } g.restore();   // a glass stood here
+    for (let i = 0; i < 34; i++) { const x = R() * W, y = H * (.3 + R() * .7), a = -.5 + R(), l = u * (.3 + R() * 1.5); g.strokeStyle = `rgba(236,222,204,${.06 + R() * .13})`; g.lineWidth = (.6 + R() * .7) * W / 2048; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    const e = g.createLinearGradient(0, H - u * .22, 0, H); e.addColorStop(0, "rgba(196,160,122,0)"); e.addColorStop(1, "rgba(196,160,122,.22)"); g.fillStyle = e; g.fillRect(0, H - u * .22, W, u * .22);
+    for (let i = 0; i < 150; i++) { const x = R() * W, w = u * (.02 + R() * .22); g.fillStyle = `rgba(214,178,138,${.12 + R() * .4})`; g.fillRect(x, H - 1 - R() * u * .045, w, 1 + R() * u * .05); } }, true); return t;
 }
 export function smudges(seed, base = 120, prints = 14) {   // finger marks: invisible head-on, they show where light catches the metal or the glass
   const R = seeded(seed); return canvas(1024, 1024, (g, w, h) => { g.fillStyle = `rgb(${base},${base},${base})`; g.fillRect(0, 0, w, h);
@@ -139,6 +152,8 @@ export function props(gltf) {
     sw__plate: S(0xf1eee6, { roughness: .42 }), sw__rocker: S(0xfaf8f2, { roughness: .3, clearcoat: .3 }), sw__dark: S(0x34322f, { roughness: .7 }), sw__red: new THREE.MeshBasicMaterial({ color: 0xff5a34 }),
     kb__body: skin(S(0x3a3b40, { roughness: .55 }), false), kb__dark: black, kb__key: skin(S(0x57595f, { roughness: .7 }), false), kb__mod: skin(S(0x3f4147, { roughness: .7 }), false), kb__accent: skin(S(0xd9743a, { roughness: .65 }), false), kb__white: S(0xf5f4f0, { roughness: .32, clearcoat: .4 }),
     phone__metal: S(0xb9bbc2, { roughness: .34, metalness: .92 }), phone__black: S(0x050506, { roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }), phone__line: S(0x8b8d94, { roughness: .6 }) });
+  M.bottle__plastic.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `{ float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.7); diffuseColor.a = mix(.36, .94, rim); outgoingLight *= mix(1.12, .5, rim); }
+    #include <opaque_fragment>`); };   // v258: you look through more plastic at the sides than in the middle
   const G = {}, list = []; for (const n in M) G[n.split("__")[0]] ||= new THREE.Group(); gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if (!o.isMesh) return; let n = o.name; for (let p = o; p && !/__/.test(n); p = p.parent) n = p.name; list.push([o, n.replace(/[._]?\d+$/, "")]); });
   for (const [o, n] of list) { const me = new THREE.Mesh(o.geometry, M[n]); me.applyMatrix4(o.matrixWorld); me.receiveShadow = true; me.castShadow = !/glass|^plant|plastic|water|piano|ped_|lily/.test(n); if (/water/.test(n)) me.renderOrder = 1; if (/plastic/.test(n)) me.renderOrder = 2; G[n.split("__")[0]].add(me); }
   return G;
